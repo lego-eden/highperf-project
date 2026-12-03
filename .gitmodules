@@ -1,0 +1,3 @@
+[submodule "Mandrill"]
+	path = Mandrill
+	url = git@github.com:p1173x/Mandrill.git
