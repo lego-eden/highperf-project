@@ -1,10 +1,10 @@
-add_mandrill_executable(Example)
+add_mandrill_executable(NBodySim)
 
-target_sources(Example PRIVATE
-	"Example.cpp"
+target_sources(NBodySim PRIVATE
+  "NBodySim.cpp"
 )
 
-add_shaders(Example
+add_shaders(NBodySim
 	"VertexShader.vert"
 	"FragmentShader.frag"
 )

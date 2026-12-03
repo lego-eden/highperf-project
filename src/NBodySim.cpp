@@ -71,8 +71,8 @@ public:
 
         // Create a shader module with vertex and fragment shader
         std::vector<ShaderDesc> shaderDesc;
-        shaderDesc.emplace_back("Example/VertexShader.vert", "main", VK_SHADER_STAGE_VERTEX_BIT);
-        shaderDesc.emplace_back("Example/FragmentShader.frag", "main", VK_SHADER_STAGE_FRAGMENT_BIT);
+        shaderDesc.emplace_back("NBodySim/VertexShader.vert", "main", VK_SHADER_STAGE_VERTEX_BIT);
+        shaderDesc.emplace_back("NBodySim/FragmentShader.frag", "main", VK_SHADER_STAGE_FRAGMENT_BIT);
         auto pShader = mpDevice->createShader(shaderDesc);
 
         // Create a pipeline for rendering using the shader
