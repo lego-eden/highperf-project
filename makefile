@@ -1,19 +1,13 @@
 ALL=build/ compile_commands.json
 
 .SUFFIXES:
-.PHONY: clean all
+.PHONY: clean all run build/bin/NBodySim.bin
 
-.PHONY: a2 c2
+run: build/bin/NBodySim.bin
+	$<
 
-# a2: build/src/EDAN35/EDAN35_Assignment2
-# 	@echo "running assignment 2..."
-# 	build/src/EDAN35/EDAN35_Assignment2
-#
-# build/src/EDAN35/EDAN35_Assignment2: | build/
-# 	@echo "compiling assignment 2..."
-# 	cmake --build build --target EDAN35_Assignment2
-
-# c2: build/src/EDAN35/EDAN35_Assignment2
+build/bin/NBodySim.bin: | build/
+	cmake --build build --target NBodySim
 
 build/: src/
 	cmake -G "Ninja" -B build -DCMAKE_CXX_FLAGS="-std=gnu++20"
