@@ -10,4 +10,6 @@ target_sources(NBodySim PRIVATE
 add_shaders(NBodySim
 	"shaders/Lines.vert"
     "shaders/Lines.frag"
+	"shaders/Fullscreen.vert"
+	"shaders/RayMarcher.frag"
 )

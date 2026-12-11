@@ -7,6 +7,10 @@ class NBodySim : public App
 {
 public:
 
+    struct Particle {
+        glm::vec4 position;
+    };
+
     NBodySim() : App("N-Body Sim", 1280, 720)
     {
         // Create a Vulkan instance and device
@@ -32,6 +36,27 @@ public:
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
         mpLines->addBox(glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
         mpLines->upload();
+
+        // Setup particle
+        Particle p{ glm::vec4(0.0f, 0.0f, 0.0f, 0.05f) };
+        mpParticleBuffer = mpDevice->createBuffer(sizeof(Particle), VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        mpParticleBuffer->copyFromHost(&p, sizeof(Particle));
+
+        // Fullscreen
+        std::vector<VkVertexInputBindingDescription> emptyBindings;
+        std::vector<VkVertexInputAttributeDescription> emptyAttributes;
+        PipelineDesc pipelineDesc(emptyBindings, emptyAttributes);
+        pipelineDesc.depthTestEnable = VK_FALSE;
+        pipelineDesc.depthWriteEnable = VK_FALSE;
+
+        std::vector<ShaderDesc> shaderDesc;
+        shaderDesc.emplace_back("NBodySim/shaders/Fullscreen.vert", "main", VK_SHADER_STAGE_VERTEX_BIT);
+        shaderDesc.emplace_back("NBodySim/shaders/RayMarcher.frag", "main", VK_SHADER_STAGE_FRAGMENT_BIT);
+        auto pShader = mpDevice->createShader(shaderDesc);
+
+        mpRayMarchPipeline = mpDevice->createPipeline(mpPass, pShader, pipelineDesc);
+        pShader->setResource("camera", mpCamera->getUniformBuffer());
+        pShader->setResource("Particles", mpParticleBuffer);
 
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);
@@ -63,6 +88,14 @@ public:
         // Acquire frame from swapchain and prepare rasterizer
         VkCommandBuffer cmd = mpSwapchain->acquireNextImage();
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+
+        // Draw ray marcher
+        mpRayMarchPipeline->bind(cmd);
+        vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
+        auto pRmShader = mpRayMarchPipeline->getShader();
+        pRmShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 0);
+        pRmShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 1);
+        vkCmdDraw(cmd, 3, 1, 0, 0);
 
         // Draw unit box
         mpLines->draw(cmd);
@@ -128,11 +161,8 @@ private:
 
     std::unique_ptr<LineRenderer> mpLines;
 
-    std::shared_ptr<Buffer> mpVertexBuffer;
-    std::shared_ptr<Buffer> mpIndexBuffer;
-
-    std::vector<Vertex> mVertices;
-    std::vector<uint32_t> mIndices;
+    std::shared_ptr<Pipeline> mpRayMarchPipeline;
+    std::shared_ptr<Buffer> mpParticleBuffer;
 
     std::shared_ptr<DynamicBuffer> mpUniform;
 };
