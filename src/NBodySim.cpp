@@ -2,60 +2,11 @@
 
 using namespace Mandrill;
 
-class SampleApp : public App
+class NBodySim : public App
 {
 public:
-    void setupVertexBuffers()
-    {
-        mVertices.push_back({
-            {-1.0f, -1.0f, 0.0f}, // position
-            {0.0f, 0.0f, 1.0f},   // normal
-            {0.0f, 0.0f},         // texcoord
-            {1.0f, 0.0f, 0.0f},   // tangent
-            {0.0f, 1.0f, 0.0f},   // binormal
-        });
 
-        mVertices.push_back({
-            {1.0f, -1.0f, 0.0f}, // position
-            {0.0f, 0.0f, 1.0f},  // normal
-            {1.0f, 0.0f},        // texcoord
-            {1.0f, 0.0f, 0.0f},  // tangent
-            {0.0f, 1.0f, 0.0f},  // binormal
-        });
-
-        mVertices.push_back({
-            {-1.0f, 1.0f, 0.0f}, // position
-            {0.0f, 0.0f, 1.0f},  // normal
-            {0.0f, 1.0f},        // texcoord
-            {1.0f, 0.0f, 0.0f},  // tangent
-            {0.0f, 1.0f, 0.0f},  // binormal
-        });
-
-        mVertices.push_back({
-            {1.0f, 1.0f, 0.0f}, // position
-            {0.0f, 0.0f, 1.0f}, // normal
-            {1.0f, 1.0f},       // texcoord
-            {1.0f, 0.0f, 0.0f}, // tangent
-            {0.0f, 1.0f, 0.0f}, // binormal
-        });
-
-        mIndices = {0, 1, 3, 0, 3, 2};
-
-        size_t verticesSize = mVertices.size() * sizeof(mVertices[0]);
-        size_t indicesSize = mIndices.size() * sizeof(mIndices[0]);
-
-        mpVertexBuffer =
-            mpDevice->createBuffer(verticesSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-                                   VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-        mpIndexBuffer =
-            mpDevice->createBuffer(indicesSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-                                   VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-
-        mpVertexBuffer->copyFromHost(mVertices.data(), verticesSize);
-        mpIndexBuffer->copyFromHost(mIndices.data(), indicesSize);
-    }
-
-    SampleApp() : App("Sample App", 1280, 720)
+    NBodySim() : App("N-Body Sim", 1280, 720)
     {
         // Create a Vulkan instance and device
         mpDevice = std::make_shared<Device>(mpWindow);
@@ -69,15 +20,6 @@ public:
         mpPass = mpDevice->createPass(mpSwapchain->getExtent(), mpSwapchain->getImageFormat(), colorAttachmentCount,
                                       depthAttachment, mpDevice->getSampleCount());
 
-        // Create a shader module with vertex and fragment shader
-        std::vector<ShaderDesc> shaderDesc;
-        shaderDesc.emplace_back("NBodySim/VertexShader.vert", "main", VK_SHADER_STAGE_VERTEX_BIT);
-        shaderDesc.emplace_back("NBodySim/FragmentShader.frag", "main", VK_SHADER_STAGE_FRAGMENT_BIT);
-        auto pShader = mpDevice->createShader(shaderDesc);
-
-        // Create a pipeline for rendering using the shader
-        mpPipeline = mpDevice->createPipeline(mpPass, pShader, PipelineDesc());
-
         // Setup camera
         mpCamera = mpDevice->createCamera();
         mpCamera->setPosition(glm::vec3(5.0f, 0.0f, 0.0f));
@@ -85,31 +27,16 @@ public:
         mpCamera->setFov(60.0f);
         mpCamera->setAspectRatio(mpSwapchain->getAspectRatio());
 
-        // Create a texture and bind a sampler to it
-        mpTexture = mpDevice->createTextureFromFile(TextureType::Texture2D, VK_FORMAT_R8G8B8A8_UNORM,
-                                                    GetResourcePath("textures/icon.png"));
-
-        // Vertices in scene
-        setupVertexBuffers();
-
-        // Uniform for sending model matrix to shaders, with one copy per frame in flight
-        mpUniform = mpDevice->createPerFrameBuffer(sizeof(glm::mat4));
-
-        // Attach the resources to the names they have in the shader
-        pShader->setResource("camera", mpCamera->getUniformBuffer());
-        pShader->setResource("mesh", mpUniform);
-        pShader->setResource("diffuseTexture", mpTexture);
-
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);
     }
 
-    ~SampleApp()
+    ~NBodySim()
     {
         App::destroyGUI(mpDevice);
     }
 
-    void update(float delta)
+    void update(float delta) override
     {
         // Wait for GPU to finish rendering and using shared resources
         mpSwapchain->waitForFence();
@@ -117,12 +44,6 @@ public:
         if (!keyboardCapturedByGUI() && !mouseCapturedByGUI()) {
             mpCamera->update(mpWindow, delta, getCursorDelta());
         }
-
-        mAngle += mRotationSpeed * delta;
-
-        glm::mat4 model = glm::rotate(glm::mat4(1.0f), mAngle, glm::vec3(0.0f, 1.0f, 0.0f));
-
-        mpUniform->copyFromHost(&model);
     }
 
     void render() override
@@ -135,27 +56,10 @@ public:
 
         // Acquire frame from swapchain and prepare rasterizer
         VkCommandBuffer cmd = mpSwapchain->acquireNextImage();
-        mpPass->begin(cmd, glm::vec4(0.0f, 0.4f, 0.2f, 1.0f));
-
-        // Bind the pipeline for rendering
-        mpPipeline->bind(cmd);
+        mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Turn off back-face culling
         vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
-
-        // Bind the resources attached to the shader
-        auto pShader = mpPipeline->getShader();
-        pShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 0);
-        pShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 1);
-
-        // Bind vertex and index buffers
-        VkBuffer vertexBuffer = mpVertexBuffer->getBuffer();
-        VkDeviceSize vertexBufferOffset = 0;
-        vkCmdBindVertexBuffers(cmd, 0, 1, &vertexBuffer, &vertexBufferOffset);
-        vkCmdBindIndexBuffer(cmd, mpIndexBuffer->getBuffer(), 0, VK_INDEX_TYPE_UINT32);
-
-        // Draw mesh
-        vkCmdDrawIndexed(cmd, static_cast<uint32_t>(mIndices.size()), 1, 0, 0, 0);
 
         // Draw GUI
         App::renderGUI(cmd);
@@ -165,7 +69,7 @@ public:
         mpSwapchain->present(cmd, mpPass->getOutput());
     }
 
-    void appGUI(ImGuiContext* pContext)
+    void appGUI(ImGuiContext* pContext) override
     {
         ImGui::SetCurrentContext(pContext);
 
@@ -173,35 +77,36 @@ public:
         App::baseGUI(mpDevice, mpSwapchain, mpPipeline);
 
         // Here we can add app-specific GUI elements
-        if (ImGui::Begin("Sample App GUI")) {
-            ImGui::Text("Rotation speed:");
-            ImGui::SliderFloat("rad/s", &mRotationSpeed, 0.0f, 2.0f, "%.2f");
+        if (ImGui::Begin("GUI")) {
+            ImGui::SeparatorText("Camera");
+            ImGui::Text("Position: (%.2f , %.2f , %.2f)", mpCamera->getPosition().x, mpCamera->getPosition().y, mpCamera->getPosition().z);
+            ImGui::Text("Direction: (%.2f , %.2f , %.2f) ", mpCamera->getDirection().x, mpCamera->getDirection().y, mpCamera->getDirection().z);
         }
 
         ImGui::End();
     }
 
-    void appKeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
+    void appKeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) override
     {
         // Invoke the base application's keyboard commands
         App::baseKeyCallback(window, key, scancode, action, mods, mpDevice, mpSwapchain, mpPipeline);
 
         // Here we can add app-specific keyboard commands
         if (key == GLFW_KEY_O && action == GLFW_PRESS) {
-            mRotationSpeed -= 0.2f;
+            //
         }
 
         if (key == GLFW_KEY_P && action == GLFW_PRESS) {
-            mRotationSpeed += 0.2f;
+            //
         }
     }
 
-    void appCursorPosCallback(GLFWwindow* pWindow, double xPos, double yPos)
+    void appCursorPosCallback(GLFWwindow* pWindow, double xPos, double yPos) override
     {
         App::baseCursorPosCallback(pWindow, xPos, yPos);
     }
 
-    void appMouseButtonCallback(GLFWwindow* pWindow, int button, int action, int mods)
+    void appMouseButtonCallback(GLFWwindow* pWindow, int button, int action, int mods) override
     {
         App::baseMouseButtonCallback(pWindow, button, action, mods, mpCamera);
     }
@@ -215,23 +120,18 @@ private:
 
     std::shared_ptr<Camera> mpCamera;
 
-    std::shared_ptr<Texture> mpTexture;
-
     std::shared_ptr<Buffer> mpVertexBuffer;
     std::shared_ptr<Buffer> mpIndexBuffer;
 
     std::vector<Vertex> mVertices;
     std::vector<uint32_t> mIndices;
 
-    float mRotationSpeed = 0.2f;
-    float mAngle = 0.0f;
-
     std::shared_ptr<DynamicBuffer> mpUniform;
 };
 
 int main()
 {
-    SampleApp app = SampleApp();
+    NBodySim app = NBodySim();
     app.run();
     return 0;
 }
