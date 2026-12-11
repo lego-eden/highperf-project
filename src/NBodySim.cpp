@@ -1,3 +1,4 @@
+#include "LineRenderer.h"
 #include "Mandrill.h"
 
 using namespace Mandrill;
@@ -26,6 +27,11 @@ public:
         mpCamera->setTarget(glm::vec3(0.0f, 0.0f, 0.0f));
         mpCamera->setFov(60.0f);
         mpCamera->setAspectRatio(mpSwapchain->getAspectRatio());
+
+        // Setup unit box
+        mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
+        mpLines->addBox(glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
+        mpLines->upload();
 
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);
@@ -58,8 +64,8 @@ public:
         VkCommandBuffer cmd = mpSwapchain->acquireNextImage();
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
-        // Turn off back-face culling
-        vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
+        // Draw unit box
+        mpLines->draw(cmd);
 
         // Draw GUI
         App::renderGUI(cmd);
@@ -119,6 +125,8 @@ private:
     std::shared_ptr<Pipeline> mpPipeline;
 
     std::shared_ptr<Camera> mpCamera;
+
+    std::unique_ptr<LineRenderer> mpLines;
 
     std::shared_ptr<Buffer> mpVertexBuffer;
     std::shared_ptr<Buffer> mpIndexBuffer;

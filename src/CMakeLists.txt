@@ -1,10 +1,13 @@
 add_mandrill_executable(NBodySim)
 
 target_sources(NBodySim PRIVATE
-  "NBodySim.cpp"
+	"NBodySim.cpp"
+	"LineRenderer.cpp"
+	"LineRenderer.h"
+
 )
 
 add_shaders(NBodySim
-	"VertexShader.vert"
-	"FragmentShader.frag"
+	"shaders/Lines.vert"
+    "shaders/Lines.frag"
 )
