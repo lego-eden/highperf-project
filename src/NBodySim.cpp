@@ -1,15 +1,13 @@
 #include "LineRenderer.h"
 #include "Mandrill.h"
+#include "RayMarchRenderer.h"
+#include "Particle.h"
 
 using namespace Mandrill;
 
 class NBodySim : public App
 {
 public:
-
-    struct Particle {
-        glm::vec4 position;
-    };
 
     NBodySim() : App("N-Body Sim", 1280, 720)
     {
@@ -38,9 +36,14 @@ public:
         mpLines->upload();
 
         // Setup particle
-        Particle p{ glm::vec4(0.0f, 0.0f, 0.0f, 0.05f) };
-        mpParticleBuffer = mpDevice->createBuffer(sizeof(Particle), VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-        mpParticleBuffer->copyFromHost(&p, sizeof(Particle));
+        std::vector<Particle> initialParticles = {
+            { glm::vec4(0.0f, 0.0f, 0.0f, 0.05f) }
+        };
+
+        size_t bufferSize = initialParticles.size() * sizeof(Particle);
+        mpParticleBuffer = mpDevice->createBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+        mpParticleBuffer->copyFromHost(initialParticles.data(), bufferSize);
+        mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticleBuffer);
 
         // Fullscreen
         std::vector<VkVertexInputBindingDescription> emptyBindings;
@@ -90,12 +93,7 @@ public:
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Draw ray marcher
-        mpRayMarchPipeline->bind(cmd);
-        vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
-        auto pRmShader = mpRayMarchPipeline->getShader();
-        pRmShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 0);
-        pRmShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 1);
-        vkCmdDraw(cmd, 3, 1, 0, 0);
+        mpRayMarcher->draw(cmd);
 
         // Draw unit box
         mpLines->draw(cmd);
@@ -160,6 +158,7 @@ private:
     std::shared_ptr<Camera> mpCamera;
 
     std::unique_ptr<LineRenderer> mpLines;
+    std::unique_ptr<RayMarchRenderer> mpRayMarcher;
 
     std::shared_ptr<Pipeline> mpRayMarchPipeline;
     std::shared_ptr<Buffer> mpParticleBuffer;

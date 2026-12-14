@@ -4,7 +4,9 @@ target_sources(NBodySim PRIVATE
 	"NBodySim.cpp"
 	"LineRenderer.cpp"
 	"LineRenderer.h"
-
+	"RayMarchRenderer.cpp"
+	"RayMarchRenderer.h"
+	"Particle.h"
 )
 
 add_shaders(NBodySim
