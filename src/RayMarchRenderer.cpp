@@ -2,10 +2,10 @@
 
 using namespace Mandrill;
 
-RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device>& pDevice,
-                                   const std::shared_ptr<Pass>& pPass,
-                                   const std::shared_ptr<Camera>& pCamera,
-                                   const std::shared_ptr<Buffer>& pParticleBuffer)
+RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
+                                   const std::shared_ptr<Pass> &pPass,
+                                   const std::shared_ptr<Camera> &pCamera,
+                                   const std::shared_ptr<Buffer> &pParticleBuffer)
 {
     std::vector<VkVertexInputBindingDescription> emptyBindings;
     std::vector<VkVertexInputAttributeDescription> emptyAttributes;

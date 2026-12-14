@@ -1,12 +1,14 @@
 add_mandrill_executable(NBodySim)
 
 target_sources(NBodySim PRIVATE
-	"NBodySim.cpp"
-	"LineRenderer.cpp"
-	"LineRenderer.h"
-	"RayMarchRenderer.cpp"
-	"RayMarchRenderer.h"
-	"Particle.h"
+		"NBodySim.cpp"
+		"LineRenderer.cpp"
+		"LineRenderer.h"
+		"RayMarchRenderer.cpp"
+		"RayMarchRenderer.h"
+		"Particle.h"
+		"ParticleSystem.cpp"
+		"ParticleSystem.h"
 )
 
 add_shaders(NBodySim

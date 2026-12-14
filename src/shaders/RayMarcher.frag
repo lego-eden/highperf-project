@@ -2,21 +2,22 @@
 
 struct Particle {
     vec4 position; // xyz = center, w = radius
+    vec4 velocity;
 };
 
-layout(set = 0, binding = 0) uniform CameraUniformDynamic {
+layout (set = 0, binding = 0) uniform CameraUniformDynamic {
     mat4 view;
     mat4 view_inv;
     mat4 proj;
     mat4 proj_inv;
 } camera;
 
-layout(std430, set = 1, binding = 0) readonly buffer Particles {
+layout (std430, set = 1, binding = 0) readonly buffer Particles {
     Particle particles[];
 };
 
-layout(location = 0) in vec2 inCoord;
-layout(location = 0) out vec4 outColor;
+layout (location = 0) in vec2 inCoord;
+layout (location = 0) out vec4 outColor;
 
 const float POS_INF = uintBitsToFloat(0x7F800000u);
 const float EULER = 2.71828182845904523536;
@@ -36,7 +37,9 @@ void main() {
     float closest = POS_INF;
 
     for (int i = 0; i < step_count; i++) {
-        for (int j = 0; j < 1; j++) {
+
+        for (int j = 0; j < particles.length(); j++) {
+
             vec4 particle = particles[j].position;
             float dist = length(rayPos - particle.xyz) - particle.w;
 

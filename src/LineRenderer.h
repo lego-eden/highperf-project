@@ -4,8 +4,7 @@
 
 using namespace Mandrill;
 
-class LineRenderer
-{
+class LineRenderer {
 public:
     struct LineVertex {
         glm::vec4 position;
@@ -16,11 +15,12 @@ public:
                  const std::shared_ptr<Mandrill::Pass> &pPass,
                  const std::shared_ptr<Mandrill::Camera> &pCamera);
 
-    void addLine(const glm::vec3& a, const glm::vec3& b, const glm::vec4& color);
-    void addBox(const glm::vec3& min, const glm::vec3& max, const glm::vec4& color,
-                const glm::mat4& transform = glm::mat4(1.0f));
+    void addLine(const glm::vec3 &a, const glm::vec3 &b, const glm::vec4 &color);
+
+    void addBox(const glm::vec3 &min, const glm::vec3 &max, const glm::vec4 &color, const glm::mat4 &transform = glm::mat4(1.0f));
 
     void upload();
+
     void draw(VkCommandBuffer cmd) const;
 
 private:
