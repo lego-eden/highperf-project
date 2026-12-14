@@ -35,31 +35,16 @@ public:
         mpLines->addBox(glm::vec3(-0.5f), glm::vec3(0.5f), glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
         mpLines->upload();
 
-        // Setup particle
+        // Setup particles
         std::vector<Particle> initialParticles = {
             { glm::vec4(0.0f, 0.0f, 0.0f, 0.05f) }
         };
 
+        // Setup ray marcher
         size_t bufferSize = initialParticles.size() * sizeof(Particle);
         mpParticleBuffer = mpDevice->createBuffer(bufferSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         mpParticleBuffer->copyFromHost(initialParticles.data(), bufferSize);
         mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticleBuffer);
-
-        // Fullscreen
-        std::vector<VkVertexInputBindingDescription> emptyBindings;
-        std::vector<VkVertexInputAttributeDescription> emptyAttributes;
-        PipelineDesc pipelineDesc(emptyBindings, emptyAttributes);
-        pipelineDesc.depthTestEnable = VK_FALSE;
-        pipelineDesc.depthWriteEnable = VK_FALSE;
-
-        std::vector<ShaderDesc> shaderDesc;
-        shaderDesc.emplace_back("NBodySim/shaders/Fullscreen.vert", "main", VK_SHADER_STAGE_VERTEX_BIT);
-        shaderDesc.emplace_back("NBodySim/shaders/RayMarcher.frag", "main", VK_SHADER_STAGE_FRAGMENT_BIT);
-        auto pShader = mpDevice->createShader(shaderDesc);
-
-        mpRayMarchPipeline = mpDevice->createPipeline(mpPass, pShader, pipelineDesc);
-        pShader->setResource("camera", mpCamera->getUniformBuffer());
-        pShader->setResource("Particles", mpParticleBuffer);
 
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);

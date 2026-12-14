@@ -9,7 +9,6 @@ RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device>& pDevice,
 {
     std::vector<VkVertexInputBindingDescription> emptyBindings;
     std::vector<VkVertexInputAttributeDescription> emptyAttributes;
-
     PipelineDesc desc(emptyBindings, emptyAttributes);
     desc.depthTestEnable = VK_FALSE;
     desc.depthWriteEnable = VK_FALSE;
