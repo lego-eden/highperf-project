@@ -97,6 +97,7 @@ public:
     void appGUI(ImGuiContext *pContext) override
     {
         ImGui::SetCurrentContext(pContext);
+        ImGuiIO &io = ImGui::GetIO();
 
         // Render the base GUI, the menu bar with its subwindows
         App::baseGUI(mpDevice, mpSwapchain, mpPipeline);
@@ -104,6 +105,10 @@ public:
         // Here we can add app-specific GUI elements
         if (ImGui::Begin("GUI"))
         {
+            ImGui::SeparatorText("Metrics");
+            ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
+            ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
+
             ImGui::SeparatorText("Camera");
             ImGui::Text("Position: (%.2f , %.2f , %.2f)", mpCamera->getPosition().x, mpCamera->getPosition().y, mpCamera->getPosition().z);
             ImGui::Text("Direction: (%.2f , %.2f , %.2f) ", mpCamera->getDirection().x, mpCamera->getDirection().y, mpCamera->getDirection().z);
