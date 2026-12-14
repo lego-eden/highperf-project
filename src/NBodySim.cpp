@@ -19,11 +19,15 @@ public:
         float delta;
         float damping;
         uint32_t particleCount;
+        uint32_t readBuf;
+        uint32_t writeBuf;
     };
 
     struct RenderPushConstant {
         float pointSize;
         float speedScale;
+        uint32_t particleCount;
+        uint32_t readBuf;
     };
 
     void setupParticles()
@@ -47,6 +51,8 @@ public:
         }
 
         mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle));
+        mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle), particles.size() * sizeof(Particle));
+        mReadBufIndex = 0;
     }
 
     NBodySim() : App("Compute Particles", 1280, 720)
@@ -106,14 +112,14 @@ public:
         // The particle state lives on the device: the compute shader writes it and the vertex shader reads it, so it
         // never has to be touched by the host again after it has been seeded
         mpParticleBuffer =
-            mpDevice->createBuffer(kParticleCount * sizeof(Particle),
+            mpDevice->createBuffer(2 * kParticleCount * sizeof(Particle),
                                    VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                    VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         setupParticles();
 
         // Attach the resources to the names they have in the shaders. The buffer is declared without an instance
         // name in both shaders, so it is reached through its block type name.
-        pComputeShader->setResource("Particles", mpParticleBuffer);
+        pComputeShader->setResource("Particles", mpParticleBuffer); // TODO add one more buffer to read/write, to avoid race condition
         pRenderShader->setResource("camera", mpCamera->getUniformBuffer());
         pRenderShader->setResource("Particles", mpParticleBuffer);
 
@@ -138,6 +144,7 @@ public:
         // A long frame would make the integration blow up, so the time step is capped
         mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f);
         mTime += mDelta;
+        mReadBufIndex = !mReadBufIndex;
 
         // Move the attractor along a slow figure-of-eight, so that the cloud keeps getting stirred
         mAttractor = glm::vec3(4.0f * std::sin(0.7f * mTime), 2.0f * std::sin(1.4f * mTime), 4.0f * std::cos(0.7f * mTime));
@@ -156,6 +163,7 @@ public:
 
         // A previous frame that is still in flight may be reading the particles, so the simulation has to wait for it
         // before overwriting them
+        // TODO update to work with two barriers
         Helpers::bufferBarrier(cmd, mpParticleBuffer->getBuffer(), VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT,
                                VK_ACCESS_2_SHADER_STORAGE_READ_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                                VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
@@ -163,13 +171,17 @@ public:
         // Advance the simulation. Dispatches cannot be recorded inside a pass, so this happens before it begins.
         mpComputePipeline->bind(cmd);
 
+        // TODO update which storage buffer is being used for reading, and which is being used for writing
         ComputePushConstant computePushConstant = {
             .attractor = mAttractor,
             .strength = mStrength,
             .delta = mDelta,
             .damping = mDamping,
             .particleCount = kParticleCount,
+            .readBuf = mReadBufIndex,
+            .writeBuf = !mReadBufIndex,
         };
+        std::cerr << "readBuf is: " << mReadBufIndex << "\n";
         vkCmdPushConstants(cmd, mpComputePipeline->getLayout(), VK_SHADER_STAGE_COMPUTE_BIT, 0,
                            sizeof computePushConstant, &computePushConstant);
 
@@ -192,6 +204,8 @@ public:
         RenderPushConstant renderPushConstant = {
             .pointSize = mPointSize,
             .speedScale = mSpeedScale,
+            .particleCount = kParticleCount,
+            .readBuf = !mReadBufIndex, // need to read what the compute shader writes
         };
         vkCmdPushConstants(cmd, mpRenderPipeline->getLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0,
                            sizeof renderPushConstant, &renderPushConstant);
@@ -290,6 +304,7 @@ private:
     bool mPaused = false;
     float mTime = 0.0f;
     float mDelta = 0.0f;
+    uint32_t mReadBufIndex;
 };
 
 int main()

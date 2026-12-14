@@ -10,6 +10,10 @@ struct Particle {
 };
 
 layout(std430, set = 0, binding = 0) buffer Particles {
+    // this contains both particles to be written and read
+    // size is thus 2 * pushConstant.particleCount
+    // first index into read buffer is (readBuf * particleCount)
+    // first index into write buffer is (writeBuf * particleCount)
     Particle particles[];
 };
 
@@ -19,28 +23,32 @@ layout(push_constant) uniform PushConstant {
     float delta;
     float damping;
     uint particleCount;
+    uint readBuf;
+    uint writeBuf;
 } pushConstant;
 
 void main() {
     uint index = gl_GlobalInvocationID.x;
+    uint readIndex = pushConstant.particleCount*pushConstant.readBuf + index;
+    uint writeIndex = pushConstant.particleCount*pushConstant.writeBuf + index;
 
     // The particle count is rarely a multiple of the local size, so the last workgroup runs past the end
     if (index >= pushConstant.particleCount) {
         return;
     }
 
-    Particle particle = particles[index];
+    Particle readParticle = particles[readIndex];
 
     // Pull towards the attractor with an inverse square law, softened so that the force stays finite at the center
-    vec3 toAttractor = pushConstant.attractor - particle.position.xyz;
+    vec3 toAttractor = pushConstant.attractor - readParticle.position.xyz;
     float distanceSquared = dot(toAttractor, toAttractor) + 0.5;
     vec3 acceleration = pushConstant.strength * toAttractor * inversesqrt(distanceSquared) / distanceSquared;
 
     // Damping as a rate rather than a per-frame factor, so the motion does not depend on the framerate
     float dampingFactor = exp(-pushConstant.damping * pushConstant.delta);
 
-    particle.velocity.xyz = (particle.velocity.xyz + acceleration * pushConstant.delta) * dampingFactor;
-    particle.position.xyz += particle.velocity.xyz * pushConstant.delta;
+    readParticle.velocity.xyz = (readParticle.velocity.xyz + acceleration * pushConstant.delta) * dampingFactor;
+    readParticle.position.xyz += readParticle.velocity.xyz * pushConstant.delta;
 
-    particles[index] = particle;
+    particles[writeIndex] = readParticle;
 }

@@ -20,12 +20,16 @@ layout(std430, set = 1, binding = 0) readonly buffer Particles {
 layout(push_constant) uniform PushConstant {
     float pointSize;
     float speedScale;
+    uint particleCount;
+    uint readBuf; // this is the same as writeBuf of the compute shader, since we want to read the most recent data (that was written to writeBuf)
 } pushConstant;
 
 layout(location = 0) out vec3 color;
 
 void main() {
-    Particle particle = particles[gl_VertexIndex];
+    Particle particle = particles[
+      pushConstant.particleCount*pushConstant.readBuf + gl_VertexIndex
+    ];
 
     gl_Position = camera.proj * camera.view * vec4(particle.position.xyz, 1.0);
     gl_PointSize = pushConstant.pointSize;
