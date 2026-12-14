@@ -7,4 +7,5 @@ target_sources(NBodySim PRIVATE
 add_shaders(NBodySim
 	"VertexShader.vert"
 	"FragmentShader.frag"
+  "ComputeShader.comp"
 )

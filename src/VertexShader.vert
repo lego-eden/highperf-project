@@ -1,5 +1,10 @@
 #version 460
 
+struct Particle {
+    vec4 position; // xyz = position, w unused
+    vec4 velocity; // xyz = velocity, w unused
+};
+
 layout(set = 0, binding = 0) uniform CameraUniformDynamic {
     mat4 view;
     mat4 view_inv;
@@ -7,19 +12,25 @@ layout(set = 0, binding = 0) uniform CameraUniformDynamic {
     mat4 proj_inv;
 } camera;
 
-layout(set = 1, binding = 0) uniform MeshUniformDynamic {
-    mat4 model;
-} mesh;
+// The same buffer the compute shader writes to. There is no vertex input, the particle is looked up by vertex index.
+layout(std430, set = 1, binding = 0) readonly buffer Particles {
+    Particle particles[];
+};
 
-layout(location = 0) in vec3 vertexPosition;
-layout(location = 1) in vec3 vertexNormal;
-layout(location = 2) in vec2 vertexTextureCoord;
-layout(location = 3) in vec2 vertexTangent;
-layout(location = 4) in vec2 vertexBinormal;
+layout(push_constant) uniform PushConstant {
+    float pointSize;
+    float speedScale;
+} pushConstant;
 
-layout(location = 0) out vec2 texCoord;
+layout(location = 0) out vec3 color;
 
 void main() {
-    texCoord = vertexTextureCoord;
-    gl_Position = camera.proj * camera.view * mesh.model * vec4(vertexPosition, 1.0);
+    Particle particle = particles[gl_VertexIndex];
+
+    gl_Position = camera.proj * camera.view * vec4(particle.position.xyz, 1.0);
+    gl_PointSize = pushConstant.pointSize;
+
+    // Slow particles are cold, fast particles are hot
+    float speed = clamp(length(particle.velocity.xyz) * pushConstant.speedScale, 0.0, 1.0);
+    color = mix(vec3(0.1, 0.35, 1.0), vec3(1.0, 0.75, 0.2), speed);
 }
