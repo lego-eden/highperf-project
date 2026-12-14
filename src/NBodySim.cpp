@@ -5,7 +5,7 @@ using namespace Mandrill;
 class NBodySim : public App
 {
 public:
-    static constexpr uint32_t kParticleCount = 256 * 1024;
+    static constexpr uint32_t kParticleCount = 16*1024;
 
     // Matches the Particle struct in the shaders
     struct Particle {
@@ -14,10 +14,8 @@ public:
     };
 
     struct ComputePushConstant {
-        glm::vec3 attractor;
-        float strength;
         float delta;
-        float damping;
+        float mass;
         uint32_t particleCount;
         uint32_t readBuf;
         uint32_t writeBuf;
@@ -47,7 +45,8 @@ public:
             glm::vec3 velocity = 0.4f * glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), position);
 
             particle.position = glm::vec4(position, 0.0f);
-            particle.velocity = glm::vec4(velocity, 0.0f);
+            // particle.velocity = glm::vec4(velocity, 0.0f);
+            particle.velocity = glm::vec4(0.0f);
         }
 
         mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle));
@@ -145,9 +144,6 @@ public:
         mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f);
         mTime += mDelta;
         mReadBufIndex = !mReadBufIndex;
-
-        // Move the attractor along a slow figure-of-eight, so that the cloud keeps getting stirred
-        mAttractor = glm::vec3(4.0f * std::sin(0.7f * mTime), 2.0f * std::sin(1.4f * mTime), 4.0f * std::cos(0.7f * mTime));
     }
 
     void render() override
@@ -173,15 +169,12 @@ public:
 
         // TODO update which storage buffer is being used for reading, and which is being used for writing
         ComputePushConstant computePushConstant = {
-            .attractor = mAttractor,
-            .strength = mStrength,
             .delta = mDelta,
-            .damping = mDamping,
+            .mass = mMass,
             .particleCount = kParticleCount,
             .readBuf = mReadBufIndex,
             .writeBuf = !mReadBufIndex,
         };
-        std::cerr << "readBuf is: " << mReadBufIndex << "\n";
         vkCmdPushConstants(cmd, mpComputePipeline->getLayout(), VK_SHADER_STAGE_COMPUTE_BIT, 0,
                            sizeof computePushConstant, &computePushConstant);
 
@@ -244,8 +237,9 @@ public:
             ImGui::Separator();
 
             ImGui::Checkbox("Pause", &mPaused);
-            ImGui::SliderFloat("Attraction", &mStrength, 0.0f, 50.0f, "%.1f");
-            ImGui::SliderFloat("Damping", &mDamping, 0.0f, 2.0f, "%.2f");
+            // ImGui::SliderFloat("Attraction", &mStrength, 0.0f, 50.0f, "%.1f");
+            // ImGui::SliderFloat("Damping", &mDamping, 0.0f, 2.0f, "%.2f");
+            ImGui::SliderFloat("Point mass", &mMass, 0.1f, 10.0f, "%.1f");
             ImGui::SliderFloat("Point size", &mPointSize, 1.0f, 8.0f, "%.1f");
             ImGui::SliderFloat("Color speed", &mSpeedScale, 0.01f, 1.0f, "%.2f");
 
@@ -295,16 +289,14 @@ private:
 
     std::shared_ptr<Buffer> mpParticleBuffer;
 
-    glm::vec3 mAttractor = glm::vec3(0.0f);
-    float mStrength = 20.0f;
-    float mDamping = 0.15f;
-    float mPointSize = 2.0f;
+    float mPointSize = 8.0f;
     float mSpeedScale = 0.2f;
 
-    bool mPaused = false;
+    bool mPaused = true;
     float mTime = 0.0f;
     float mDelta = 0.0f;
-    uint32_t mReadBufIndex;
+    float mMass = 0.1f;
+    uint32_t mReadBufIndex = 0;
 };
 
 int main()

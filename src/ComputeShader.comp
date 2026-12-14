@@ -1,5 +1,9 @@
 #version 460
 
+#define G (6.6743E-11)
+#define G_astro (1.5590*10E-13)
+#define SOL (2E30)
+
 // One workgroup covers this many particles. The dispatch is given in particles, and ComputePipeline rounds the count
 // up to whole workgroups, so the invocations past the end are guarded against below.
 layout(local_size_x = 256) in;
@@ -18,10 +22,8 @@ layout(std430, set = 0, binding = 0) buffer Particles {
 };
 
 layout(push_constant) uniform PushConstant {
-    vec3 attractor;
-    float strength;
     float delta;
-    float damping;
+    float mass;
     uint particleCount;
     uint readBuf;
     uint writeBuf;
@@ -29,8 +31,10 @@ layout(push_constant) uniform PushConstant {
 
 void main() {
     uint index = gl_GlobalInvocationID.x;
-    uint readIndex = pushConstant.particleCount*pushConstant.readBuf + index;
-    uint writeIndex = pushConstant.particleCount*pushConstant.writeBuf + index;
+    uint readOffset = pushConstant.particleCount*pushConstant.readBuf;
+    uint writeOffset = pushConstant.particleCount*pushConstant.writeBuf;
+    uint readIndex = readOffset + index;
+    uint writeIndex = writeOffset + index;
 
     // The particle count is rarely a multiple of the local size, so the last workgroup runs past the end
     if (index >= pushConstant.particleCount) {
@@ -38,17 +42,21 @@ void main() {
     }
 
     Particle readParticle = particles[readIndex];
+    const float pMass = pushConstant.mass;
 
-    // Pull towards the attractor with an inverse square law, softened so that the force stays finite at the center
-    vec3 toAttractor = pushConstant.attractor - readParticle.position.xyz;
-    float distanceSquared = dot(toAttractor, toAttractor) + 0.5;
-    vec3 acceleration = pushConstant.strength * toAttractor * inversesqrt(distanceSquared) / distanceSquared;
-
-    // Damping as a rate rather than a per-frame factor, so the motion does not depend on the framerate
-    float dampingFactor = exp(-pushConstant.damping * pushConstant.delta);
-
-    readParticle.velocity.xyz = (readParticle.velocity.xyz + acceleration * pushConstant.delta) * dampingFactor;
-    readParticle.position.xyz += readParticle.velocity.xyz * pushConstant.delta;
+    // loop over particles and add their influence
+    vec3 A = vec3(0.0);
+    for (uint i = 0; i < pushConstant.particleCount; i++) {
+      if (i == index) continue;
+      Particle p = particles[readOffset + i];
+      vec3 dir = p.position.xyz - readParticle.position.xyz;
+      float r = length(dir);
+      dir = dir/r;
+      float F = G_astro * (pMass*pMass)/(r*r);
+      A += dir * (F/pMass);
+    }
+    readParticle.velocity.xyz += A * pushConstant.delta * 1000.0;
+    readParticle.position.xyz += readParticle.velocity.xyz * pushConstant.delta * 1000.0;
 
     particles[writeIndex] = readParticle;
 }
