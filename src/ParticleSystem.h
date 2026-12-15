@@ -2,6 +2,7 @@
 
 #include "Mandrill.h"
 #include "Particle.h"
+#include "Texture.h"
 
 class ParticleSystem {
 public:
@@ -31,9 +32,13 @@ public:
 
     float getCubeSize() const { return mCubeSize; }
 
+    std::shared_ptr<Mandrill::Texture> getDensityTexture() const { return mpDensityFieldTexture; }
+
 private:
     std::shared_ptr<Mandrill::Device> mpDevice;
     std::shared_ptr<Mandrill::Buffer> mpParticleBuffer;
+    std::shared_ptr<Mandrill::Image> mpDensityField;
+    std::shared_ptr<Mandrill::Texture> mpDensityFieldTexture;
     std::shared_ptr<Mandrill::ComputePipeline> mpComputePipeline;
 
     float mCubeSize;

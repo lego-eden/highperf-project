@@ -9,12 +9,25 @@ ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, float cub
                                               VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
+    mpDensityField = mpDevice->createImage(
+        160, 90, 128,
+        1,
+        VK_SAMPLE_COUNT_1_BIT,
+        VK_FORMAT_R32_UINT,
+        VK_IMAGE_TILING_OPTIMAL,
+        VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+    );
+    mpDensityField->createImageView(VK_IMAGE_ASPECT_COLOR_BIT);
+    mpDensityFieldTexture = mpDevice->createTextureFromImage(mpDensityField, false);
+
     // Create the compute pipeline that advances the simulation
     std::vector<ShaderDesc> computeShaderDesc;
     computeShaderDesc.emplace_back("NBodySim/shaders/ComputeShader.comp", "main", VK_SHADER_STAGE_COMPUTE_BIT);
     auto pComputeShader = pDevice->createShader(computeShaderDesc);
     mpComputePipeline = pDevice->createComputePipeline(pComputeShader, ComputePipelineDesc());
     pComputeShader->setResource("Particles", mpParticleBuffer);
+    pComputeShader->setResource("densityField", mpDensityField);
 
     setupParticles();
 }
@@ -42,11 +55,30 @@ void ParticleSystem::setupParticles()
 
 void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta, float mass) const
 {
+
     // A previous frame that is still in flight may be reading the particles, so the simulation has to wait for it
     // before overwriting them
     Helpers::bufferBarrier(cmd, mpParticleBuffer->getBuffer(), VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
                            VK_ACCESS_2_SHADER_STORAGE_READ_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                            VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+
+    Helpers::imageBarrier(cmd, mpDensityField->getImage(),
+                          VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT,
+                          VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                          VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+
+    VkClearColorValue zero = { .uint32 = { 0, 0, 0, 0 } };
+    VkImageSubresourceRange range = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    vkCmdClearColorImage(cmd, mpDensityField->getImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &zero, 1, &range);
+
+    Helpers::imageBarrier(cmd, mpDensityField->getImage(),
+                          VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                          VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                          VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
+                          VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL);
+
+    // TODO wait for shader to finish reading from mpDensityField
+    // TODO reset the density field to prepare
 
     // Advance the simulation. Dispatches cannot be recorded inside a pass, so this happens before it begins.
     mpComputePipeline->bind(cmd);
@@ -66,7 +98,12 @@ void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta, float mass) cons
     // The dispatch is given in particles, the pipeline turns it into workgroups using the local size of the shader
     mpComputePipeline->dispatch(cmd, mParticleCount);
 
+    // TODO wait for compute shader to finish writing mpDensityField
     // Let the vertex shader see what the compute shader just wrote
+    Helpers::imageBarrier(cmd, mpDensityField->getImage(),
+                           VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT,
+                           VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT,
+                           VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL);
     Helpers::bufferBarrier(cmd, mpParticleBuffer->getBuffer(), VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                            VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
                            VK_ACCESS_2_SHADER_STORAGE_READ_BIT);

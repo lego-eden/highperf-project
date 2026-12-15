@@ -13,7 +13,14 @@ struct Particle {
     vec4 velocity; // xyz = velocity, w unused
 };
 
-layout(std430, set = 0, binding = 0) buffer Particles {
+layout (set = 0, binding = 0) uniform CameraUniformDynamic {
+    mat4 view;
+    mat4 view_inv;
+    mat4 proj;
+    mat4 proj_inv;
+} camera;
+
+layout(std430, set = 1, binding = 0) buffer Particles {
     // this contains both particles to be written and read
     // size is thus 2 * pushConstant.particleCount
     // first index into read buffer is (readBuf * particleCount)
@@ -21,12 +28,14 @@ layout(std430, set = 0, binding = 0) buffer Particles {
     Particle particles[];
 };
 
+layout (binding = 0, r32ui) uniform uimage3D densityField;
+
 layout(push_constant) uniform PushConstant {
-    float delta;
-    float mass;
-    uint particleCount;
-    uint readBuf;
-    uint writeBuf;
+    float delta; // 4
+    float mass;  // 4
+    uint particleCount; // 4
+    uint readBuf; // 4
+    uint writeBuf; // 4
 } pushConstant;
 
 void main() {
@@ -59,4 +68,12 @@ void main() {
     readParticle.position.xyz += readParticle.velocity.xyz * pushConstant.delta * 1000.0;
 
     particles[writeIndex] = readParticle;
+
+    // update the density field
+    mat4 viewProj = camera.proj * camera.view;
+    vec4 clipSpace = viewProj * vec4(readParticle.position.xyz, 1.0);
+    vec3 uv = (clipSpace / clipSpace.w).xyz * 0.5 + vec3(0.5);
+    uint contrib = 1;
+    vec3 imageDims = vec3(imageSize(densityField));
+    imageAtomicAdd(densityField, ivec3(uv * imageDims), contrib);
 }
