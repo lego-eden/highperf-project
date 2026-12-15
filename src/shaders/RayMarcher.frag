@@ -52,11 +52,6 @@ void main() {
             vec3 d = rayPos - pPos;
             float distSquared = dot(d, d);
 
-            if (distSquared <= particleSizeSquared) {
-                outColor = vec4(1.0);
-                return;
-            }
-
             totalColor += particleColor * exp(-distSquared) * 0.01;
 
             stepDistSquared = min(stepDistSquared, distSquared);

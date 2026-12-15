@@ -5,6 +5,7 @@
 
 #include "ParticleSystem.h"
 #include "Particle.h"
+#include "PointRenderer.h"
 
 using namespace Mandrill;
 
@@ -37,13 +38,17 @@ public:
         mpCamera->setFov(60.0f);
         mpCamera->setAspectRatio(mpSwapchain->getAspectRatio());
 
+
+        // Setup particles
+        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount, 0.025f);
+
         // Setup unit box
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
         mpLines->addBox(glm::vec3(-0.5f * kCubeSize), glm::vec3(0.5f * kCubeSize), glm::vec4(1.0f));
         mpLines->upload();
 
-        // Setup particles
-        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount, 0.025f);
+        // Setup points
+        mpPoints = std::make_unique<PointRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
 
         // Setup ray marcher
         mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
@@ -91,6 +96,9 @@ public:
         // Draw ray marcher
         mpRayMarcher->draw(cmd, mpParticles->getRenderBufIndex());
 
+        // Draw points
+        mpPoints->draw(cmd, mpParticles->getParticleCount(), mpParticles->getRenderBufIndex(), mPointSize);
+
         // Draw unit box
         mpLines->draw(cmd);
 
@@ -115,8 +123,10 @@ public:
         {
             ImGui::Checkbox("Pause", &mPaused);
             ImGui::SliderFloat("Point mass", &mMass, 0.1f, 10.0f, "%.1f");
+            ImGui::SliderFloat("Point size", &mPointSize, 1.0f, 8.0f, "%.1f");
 
-            if (ImGui::Button("Reset particles")) {
+            if (ImGui::Button("Reset particles"))
+            {
                 mpParticles->setupParticles();
             }
             ImGui::SeparatorText("Metrics");
@@ -159,7 +169,7 @@ public:
     }
 
 private:
-    std::vector<std::shared_ptr<Pipeline>> getPipelines() const
+    std::vector<std::shared_ptr<Pipeline> > getPipelines() const
     {
         return {mpRayMarcher->getPipeline(), mpLines->getPipeline(), mpParticles->getComputePipeline()};
     }
@@ -170,13 +180,16 @@ private:
     std::shared_ptr<Camera> mpCamera;
 
     std::unique_ptr<LineRenderer> mpLines;
+    std::unique_ptr<PointRenderer> mpPoints;
     std::unique_ptr<ParticleSystem> mpParticles;
     std::unique_ptr<RayMarchRenderer> mpRayMarcher;
+
+    float mMass = 0.1f;
+    float mPointSize = 2.0f;
 
     bool mPaused = true;
     float mTime = 0.0f;
     float mDelta = 0.0f;
-    float mMass = 0.1f;
 };
 
 int main()
