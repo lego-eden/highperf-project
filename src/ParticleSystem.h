@@ -10,7 +10,7 @@ public:
 
     struct ComputePushConstant {
         float delta;
-        float mass;
+        float cubeSize;
         uint32_t particleCount;
         uint32_t readBuf;
         uint32_t writeBuf;
@@ -19,12 +19,12 @@ public:
     ParticleSystem(const std::shared_ptr<Mandrill::Device> &pDevice,
                    const std::shared_ptr<Mandrill::Camera> &pCamera,
                    float cubeSize = 1.0f,
-                   uint32_t particleCount = kDefaultParticleCount,
-                   float particleRadius = 0.025f);
+                   uint32_t particleCount = kDefaultParticleCount);
 
     void setupParticles();
+    static float randomStarMass();
     void advanceBuffer(){ mReadBufIndex = !mReadBufIndex; }
-    void dispatch(VkCommandBuffer cmd, float delta, float mass) const;
+    void dispatch(VkCommandBuffer cmd, float delta) const;
 
     std::shared_ptr<Mandrill::Buffer> getBuffer() const { return mpParticleBuffer; }
     std::shared_ptr<Mandrill::ComputePipeline> getComputePipeline() const { return mpComputePipeline; }

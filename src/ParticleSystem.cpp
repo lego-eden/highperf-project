@@ -2,8 +2,8 @@
 
 using namespace Mandrill;
 
-ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, const std::shared_ptr<Camera> &pCamera, float cubeSize, uint32_t particleCount, float particleRadius)
-    : mpDevice(pDevice), mCubeSize(cubeSize), mParticleCount(particleCount), mParticleRadius(particleRadius)
+ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, const std::shared_ptr<Camera> &pCamera, float cubeSize, uint32_t particleCount)
+    : mpDevice(pDevice), mCubeSize(cubeSize), mParticleCount(particleCount)
 {
     mpParticleBuffer = mpDevice->createBuffer(2 * mParticleCount * sizeof(Particle),
                                               VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -38,7 +38,7 @@ void ParticleSystem::setupParticles()
 {
     std::vector<Particle> particles(mParticleCount);
 
-    float bounds = std::max(0.0f, 0.5f * mCubeSize - mParticleRadius);
+    float bounds = std::max(0.0f, 0.5f * mCubeSize);
 
     for (auto &particle: particles)
     {
@@ -46,7 +46,7 @@ void ParticleSystem::setupParticles()
                       glm::mix(-bounds, bounds, Helpers::random()),
                       glm::mix(-bounds, bounds, Helpers::random()));
 
-        particle.position = glm::vec4(pos, mParticleRadius);
+        particle.position = glm::vec4(pos, randomStarMass());
         particle.velocity = glm::vec4(0.0f);
     }
 
@@ -55,7 +55,26 @@ void ParticleSystem::setupParticles()
     mReadBufIndex = 0;
 }
 
-void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta, float mass) const
+float ParticleSystem::randomStarMass()
+{
+    constexpr float pi = 3.14159265358979323846;
+    constexpr float mu = -1.5;     // Median 0.22 solar masses
+    constexpr float sigma = 1.15;  // Spread
+
+    float mass = 0.0;
+    do {
+        float u1 = Helpers::random();
+        float u2 = Helpers::random();
+
+        float z = std::sqrt(-2.0 * std::log(u1)) * std::cos(2.0 * pi * u2);
+
+        mass = std::exp(mu + sigma * z);
+    } while (mass < 0.08 || mass > 100.0);
+
+    return mass;
+}
+
+void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta) const
 {
 
     // A previous frame that is still in flight may be reading the particles, so the simulation has to wait for it
@@ -87,7 +106,7 @@ void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta, float mass) cons
 
     ComputePushConstant computePushConstant = {
         .delta = delta,
-        .mass = mass,
+        .cubeSize = mCubeSize,
         .particleCount = mParticleCount,
         .readBuf = mReadBufIndex,
         .writeBuf = !mReadBufIndex,

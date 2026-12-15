@@ -12,7 +12,7 @@ using namespace Mandrill;
 
 class NBodySim : public App {
 public:
-    static constexpr uint32_t kParticleCount = 16 * 1024;
+    static constexpr uint32_t kParticleCount = 32 * 1024;
     static constexpr float kCubeSize = 1.0f;
 
     NBodySim() : App("N-Body Sim", 1280, 720)
@@ -41,7 +41,7 @@ public:
 
 
         // Setup particles
-        mpParticles = std::make_unique<ParticleSystem>(mpDevice, mpCamera, kCubeSize, kParticleCount, 0.025f);
+        mpParticles = std::make_unique<ParticleSystem>(mpDevice, mpCamera, kCubeSize, kParticleCount);
 
         // Setup unit box
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
@@ -93,7 +93,7 @@ public:
         // Acquire frame from swapchain and prepare rasterizer
         VkCommandBuffer cmd = mpSwapchain->acquireNextImage();
 
-        mpParticles->dispatch(cmd, mDelta, mMass);
+        mpParticles->dispatch(cmd, mDelta);
 
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 

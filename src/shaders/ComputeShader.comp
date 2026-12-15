@@ -32,7 +32,7 @@ layout (set = 1, binding = 1, r32ui) uniform uimage3D densityField;
 
 layout(push_constant) uniform PushConstant {
     float delta; // 4
-    float mass;  // 4
+    float cubeSize;  // 4
     uint particleCount; // 4
     uint readBuf; // 4
     uint writeBuf; // 4
@@ -51,21 +51,33 @@ void main() {
     }
 
     Particle readParticle = particles[readIndex];
-    const float pMass = pushConstant.mass;
 
     // loop over particles and add their influence
-    vec3 A = vec3(0.0);
+    const float SOFTENING = 0.01;
+    const float SOFTENING_SQ = SOFTENING * SOFTENING;
+
+    vec3 acceleration = vec3(0.0);
+
     for (uint i = 0; i < pushConstant.particleCount; i++) {
         if (i == index) continue;
-        Particle p = particles[readOffset + i];
-        vec3 dir = p.position.xyz - readParticle.position.xyz;
-        float r = length(dir);
-        dir = dir/r;
-        float F = G_astro * (pMass*pMass)/(r*r);
-        A += dir * (F/pMass);
+
+        Particle other = particles[readOffset + i];
+        vec3 diff = other.position.xyz - readParticle.position.xyz;
+        diff -= pushConstant.cubeSize * round(diff / pushConstant.cubeSize);
+
+        float distSq = dot(diff, diff) + SOFTENING_SQ;
+        float invDist = inversesqrt(distSq);
+        float invDist3 = invDist * invDist * invDist;
+
+        acceleration += diff * (other.position.w * invDist3);
     }
-    readParticle.velocity.xyz += A * pushConstant.delta * 1000.0;
-    readParticle.position.xyz += readParticle.velocity.xyz * pushConstant.delta * 1000.0;
+
+    acceleration *= G_astro;
+
+    float dt = pushConstant.delta * 100.0;
+    readParticle.velocity.xyz += acceleration * dt;
+    readParticle.position.xyz += readParticle.velocity.xyz * dt;
+    readParticle.position.xyz -= pushConstant.cubeSize * round(readParticle.position.xyz / pushConstant.cubeSize);
 
     particles[writeIndex] = readParticle;
 
