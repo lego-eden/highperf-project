@@ -70,10 +70,44 @@ void main() {
     particles[writeIndex] = readParticle;
 
     // update the density field
-    mat4 viewProj = camera.proj * camera.view;
-    vec4 clipSpace = viewProj * vec4(readParticle.position.xyz, 1.0);
-    vec3 uv = (clipSpace / clipSpace.w).xyz * 0.5 + vec3(0.5);
-    uint contrib = 1;
-    vec3 imageDims = vec3(imageSize(densityField));
-    imageAtomicAdd(densityField, ivec3(uv * imageDims), contrib);
+
+    const float LIGHT_RADIUS = 2.0;
+    const float FIXED_SCALE  = 1024.0;
+    const int MAX_STEP = 4;
+
+    vec4 pView = camera.view * vec4(readParticle.position.xyz, 1.0);
+    vec4 clipSpace = camera.proj * pView;
+    if (clipSpace.w <= 0.0) return;
+
+    vec3 uvCenter = (clipSpace / clipSpace.w).xyz * 0.5 + vec3(0.5);
+
+    ivec3 imageDims = ivec3(imageSize(densityField));
+
+    ivec3 center = ivec3(uvCenter * imageDims);
+    ivec3 minC = max(center - ivec3(MAX_STEP), ivec3(0));
+    ivec3 maxC = min(center + ivec3(MAX_STEP), imageDims - 1);
+
+    float radiusSq = LIGHT_RADIUS * LIGHT_RADIUS;
+
+    for (int z = minC.z; z <= maxC.z; z++) {
+        float ndcZ = (float(z) + 0.5) / float(imageDims.z);
+
+        for (int y = minC.y; y <= maxC.y; y++) {
+            for (int x = minC.x; x <= maxC.x; x++) {
+                vec2 ndcXY = ((vec2(x, y) + 0.5) / vec2(imageDims.xy)) * 2.0 - 1.0;
+
+                vec4 froxelView = camera.proj_inv * vec4(ndcXY, ndcZ, 1.0);
+                vec3 froxelCellCenter = froxelView.xyz / froxelView.w;
+
+                vec3 dist = froxelCellCenter - pView.xyz;
+                float distSquared = dot(dist, dist);
+
+                if (distSquared >= radiusSq) continue;
+
+                uint contrib = 1;
+
+                imageAtomicAdd(densityField, ivec3(x, y, z), contrib);
+            }
+        }
+    }
 }

@@ -4,6 +4,7 @@ using namespace Mandrill;
 
 FroxelRenderer::FroxelRenderer(const std::shared_ptr<Device> &pDevice,
                                const std::shared_ptr<Pass> &pPass,
+                               const std::shared_ptr<Camera> &pCamera,
                                const std::shared_ptr<Image> &pDensityField)
 {
     std::vector<VkVertexInputBindingDescription> emptyBindings;
@@ -19,6 +20,7 @@ FroxelRenderer::FroxelRenderer(const std::shared_ptr<Device> &pDevice,
 
     mpPipeline = pDevice->createPipeline(pPass, pShader, desc);
     pShader->setResource("densityField", pDensityField);
+    pShader->setResource("camera", pCamera->getUniformBuffer());
 }
 
 void FroxelRenderer::draw(VkCommandBuffer cmd) const

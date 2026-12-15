@@ -55,7 +55,7 @@ public:
         // mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
 
         // Setup froxel
-        mpFroxelRenderer = std::make_unique<FroxelRenderer>(mpDevice, mpPass, mpParticles->getDensityField());
+        mpFroxelRenderer = std::make_unique<FroxelRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getDensityField());
 
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);
