@@ -23,10 +23,16 @@ RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
     pShader->setResource("Particles", pParticleBuffer);
 }
 
-void RayMarchRenderer::draw(VkCommandBuffer cmd) const
+void RayMarchRenderer::draw(VkCommandBuffer cmd, uint32_t readBuf) const
 {
     mpPipeline->bind(cmd);
     vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
+
+    RenderPushConstant pushConstant = {
+        .readBuf = readBuf,
+    };
+    vkCmdPushConstants(cmd, mpPipeline->getLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                       sizeof(pushConstant), &pushConstant);
 
     auto pShader = mpPipeline->getShader();
     pShader->bindResources(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, 0);

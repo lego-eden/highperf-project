@@ -2,8 +2,6 @@
 
 #include "Mandrill.h"
 
-using namespace Mandrill;
-
 class LineRenderer {
 public:
     struct LineVertex {
@@ -22,6 +20,8 @@ public:
     void upload();
 
     void draw(VkCommandBuffer cmd) const;
+
+    std::shared_ptr<Mandrill::Pipeline> getPipeline() const { return mpPipeline; }
 
 private:
     std::shared_ptr<Mandrill::Device> mpDevice;

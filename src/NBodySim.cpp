@@ -10,6 +10,9 @@ using namespace Mandrill;
 
 class NBodySim : public App {
 public:
+    static constexpr uint32_t kParticleCount = 32;
+    static constexpr float kCubeSize = 1.0f;
+
     NBodySim() : App("N-Body Sim", 1280, 720)
     {
         // Create a Vulkan instance and device
@@ -35,14 +38,12 @@ public:
         mpCamera->setAspectRatio(mpSwapchain->getAspectRatio());
 
         // Setup unit box
-        float cubeSize = 3.0f;
-
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
-        mpLines->addBox(glm::vec3(-0.5f * cubeSize), glm::vec3(0.5f * cubeSize), glm::vec4(1.0f));
+        mpLines->addBox(glm::vec3(-0.5f * kCubeSize), glm::vec3(0.5f * kCubeSize), glm::vec4(1.0f));
         mpLines->upload();
 
         // Setup particles
-        mpParticles = std::make_unique<ParticleSystem>(mpDevice, cubeSize, 32, 0.025f);
+        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount, 0.025f);
 
         // Setup ray marcher
         mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
@@ -65,6 +66,10 @@ public:
         {
             mpCamera->update(mpWindow, delta, getCursorDelta());
         }
+
+        mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f);
+        mTime += mDelta;
+        mpParticles->advanceBuffer();
     }
 
     void render() override
@@ -78,10 +83,13 @@ public:
 
         // Acquire frame from swapchain and prepare rasterizer
         VkCommandBuffer cmd = mpSwapchain->acquireNextImage();
+
+        mpParticles->dispatch(cmd, mDelta, mMass);
+
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Draw ray marcher
-        mpRayMarcher->draw(cmd);
+        mpRayMarcher->draw(cmd, mpParticles->getRenderBufIndex());
 
         // Draw unit box
         mpLines->draw(cmd);
@@ -100,11 +108,17 @@ public:
         ImGuiIO &io = ImGui::GetIO();
 
         // Render the base GUI, the menu bar with its subwindows
-        App::baseGUI(mpDevice, mpSwapchain, mpPipeline);
+        App::baseGUI(mpDevice, mpSwapchain, getPipelines());
 
         // Here we can add app-specific GUI elements
-        if (ImGui::Begin("GUI"))
+        if (ImGui::Begin("N-Body Sim"))
         {
+            ImGui::Checkbox("Pause", &mPaused);
+            ImGui::SliderFloat("Point mass", &mMass, 0.1f, 10.0f, "%.1f");
+
+            if (ImGui::Button("Reset particles")) {
+                mpParticles->setupParticles();
+            }
             ImGui::SeparatorText("Metrics");
             ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
             ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
@@ -120,7 +134,7 @@ public:
     void appKeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods) override
     {
         // Invoke the base application's keyboard commands
-        App::baseKeyCallback(window, key, scancode, action, mods, mpDevice, mpSwapchain, mpPipeline);
+        App::baseKeyCallback(window, key, scancode, action, mods, mpDevice, mpSwapchain, getPipelines());
 
         // Here we can add app-specific keyboard commands
         if (key == GLFW_KEY_O && action == GLFW_PRESS)
@@ -145,22 +159,24 @@ public:
     }
 
 private:
+    std::vector<std::shared_ptr<Pipeline>> getPipelines() const
+    {
+        return {mpRayMarcher->getPipeline(), mpLines->getPipeline(), mpParticles->getComputePipeline()};
+    }
+
     std::shared_ptr<Device> mpDevice;
     std::shared_ptr<Swapchain> mpSwapchain;
     std::shared_ptr<Pass> mpPass;
-    std::shared_ptr<Pipeline> mpPipeline;
-
     std::shared_ptr<Camera> mpCamera;
 
-    std::unique_ptr<ParticleSystem> mpParticles;
-
     std::unique_ptr<LineRenderer> mpLines;
+    std::unique_ptr<ParticleSystem> mpParticles;
     std::unique_ptr<RayMarchRenderer> mpRayMarcher;
 
-    std::shared_ptr<Pipeline> mpRayMarchPipeline;
-    std::shared_ptr<Buffer> mpParticleBuffer;
-
-    std::shared_ptr<DynamicBuffer> mpUniform;
+    bool mPaused = true;
+    float mTime = 0.0f;
+    float mDelta = 0.0f;
+    float mMass = 0.1f;
 };
 
 int main()

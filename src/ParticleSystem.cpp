@@ -5,9 +5,16 @@ using namespace Mandrill;
 ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, float cubeSize, uint32_t particleCount, float particleRadius)
     : mpDevice(pDevice), mCubeSize(cubeSize), mParticleCount(particleCount), mParticleRadius(particleRadius)
 {
-    mpParticleBuffer = mpDevice->createBuffer(mParticleCount * sizeof(Particle),
+    mpParticleBuffer = mpDevice->createBuffer(2 * mParticleCount * sizeof(Particle),
                                               VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+
+    // Create the compute pipeline that advances the simulation
+    std::vector<ShaderDesc> computeShaderDesc;
+    computeShaderDesc.emplace_back("NBodySim/shaders/ComputeShader.comp", "main", VK_SHADER_STAGE_COMPUTE_BIT);
+    auto pComputeShader = pDevice->createShader(computeShaderDesc);
+    mpComputePipeline = pDevice->createComputePipeline(pComputeShader, ComputePipelineDesc());
+    pComputeShader->setResource("Particles", mpParticleBuffer);
 
     setupParticles();
 }
@@ -29,4 +36,39 @@ void ParticleSystem::setupParticles()
     }
 
     mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle));
+    mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle), particles.size() * sizeof(Particle));
+    mReadBufIndex = 0;
+}
+
+void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta, float mass) const
+{
+    // A previous frame that is still in flight may be reading the particles, so the simulation has to wait for it
+    // before overwriting them
+    Helpers::bufferBarrier(cmd, mpParticleBuffer->getBuffer(), VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                           VK_ACCESS_2_SHADER_STORAGE_READ_BIT, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                           VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+
+    // Advance the simulation. Dispatches cannot be recorded inside a pass, so this happens before it begins.
+    mpComputePipeline->bind(cmd);
+
+    ComputePushConstant computePushConstant = {
+        .delta = delta,
+        .mass = mass,
+        .particleCount = mParticleCount,
+        .readBuf = mReadBufIndex,
+        .writeBuf = !mReadBufIndex,
+    };
+    vkCmdPushConstants(cmd, mpComputePipeline->getLayout(), VK_SHADER_STAGE_COMPUTE_BIT, 0,
+                       sizeof computePushConstant, &computePushConstant);
+
+    mpComputePipeline->getShader()->bindResources(cmd, VK_PIPELINE_BIND_POINT_COMPUTE);
+
+    // The dispatch is given in particles, the pipeline turns it into workgroups using the local size of the shader
+    mpComputePipeline->dispatch(cmd, mParticleCount);
+
+    // Let the vertex shader see what the compute shader just wrote
+    Helpers::bufferBarrier(cmd, mpParticleBuffer->getBuffer(), VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+                           VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                           VK_ACCESS_2_SHADER_STORAGE_READ_BIT);
+
 }
