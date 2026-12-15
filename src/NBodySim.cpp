@@ -101,7 +101,7 @@ public:
         // mpRayMarcher->draw(cmd, mpParticles->getRenderBufIndex());
 
         // Draw froxel
-        mpFroxelRenderer->draw(cmd);
+        //mpFroxelRenderer->draw(cmd);
 
         // Draw points
         mpPoints->draw(cmd, mpParticles->getParticleCount(), mpParticles->getRenderBufIndex(), mPointSize);

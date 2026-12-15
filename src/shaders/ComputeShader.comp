@@ -2,7 +2,6 @@
 
 #define G (6.6743E-11)
 #define G_astro (1.5590*10E-13)
-#define SOL (2E30)
 
 // One workgroup covers this many particles. The dispatch is given in particles, and ComputePipeline rounds the count
 // up to whole workgroups, so the invocations past the end are guarded against below.
@@ -58,6 +57,11 @@ void main() {
 
     vec3 acceleration = vec3(0.0);
 
+    float mass = readParticle.position.w;
+
+    const float bubbleRadiusSquared = 0.01;
+    const float negInvR2 = -1.44269504 / bubbleRadiusSquared;
+
     for (uint i = 0; i < pushConstant.particleCount; i++) {
         if (i == index) continue;
 
@@ -69,7 +73,14 @@ void main() {
         float invDist = inversesqrt(distSq);
         float invDist3 = invDist * invDist * invDist;
 
+        float otherMass = other.position.w;
+
         acceleration += diff * (other.position.w * invDist3);
+
+        if (otherMass > 8.0) {  // if big, add puch like wind.
+            float falloff = exp2(distSq * negInvR2);
+            acceleration -= (otherMass - 8.0) * falloff / mass;
+        }
     }
 
     acceleration *= G_astro;
