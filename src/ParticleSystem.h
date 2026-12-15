@@ -17,6 +17,7 @@ public:
     };
 
     ParticleSystem(const std::shared_ptr<Mandrill::Device> &pDevice,
+                   const std::shared_ptr<Mandrill::Camera> &pCamera,
                    float cubeSize = 1.0f,
                    uint32_t particleCount = kDefaultParticleCount,
                    float particleRadius = 0.025f);
@@ -33,6 +34,7 @@ public:
     float getCubeSize() const { return mCubeSize; }
 
     std::shared_ptr<Mandrill::Texture> getDensityTexture() const { return mpDensityFieldTexture; }
+    std::shared_ptr<Mandrill::Image> getDensityField() const { return mpDensityField; }
 
 private:
     std::shared_ptr<Mandrill::Device> mpDevice;

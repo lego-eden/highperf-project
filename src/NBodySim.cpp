@@ -1,3 +1,4 @@
+#include "FroxelRenderer.h"
 #include "Mandrill.h"
 
 #include "LineRenderer.h"
@@ -11,7 +12,7 @@ using namespace Mandrill;
 
 class NBodySim : public App {
 public:
-    static constexpr uint32_t kParticleCount = 32;
+    static constexpr uint32_t kParticleCount = 16 * 1024;
     static constexpr float kCubeSize = 1.0f;
 
     NBodySim() : App("N-Body Sim", 1280, 720)
@@ -40,7 +41,7 @@ public:
 
 
         // Setup particles
-        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount, 0.025f);
+        mpParticles = std::make_unique<ParticleSystem>(mpDevice, mpCamera, kCubeSize, kParticleCount, 0.025f);
 
         // Setup unit box
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
@@ -51,7 +52,10 @@ public:
         mpPoints = std::make_unique<PointRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
 
         // Setup ray marcher
-        mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
+        // mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
+
+        // Setup froxel
+        mpFroxelRenderer = std::make_unique<FroxelRenderer>(mpDevice, mpPass, mpParticles->getDensityField());
 
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);
@@ -94,7 +98,10 @@ public:
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Draw ray marcher
-        mpRayMarcher->draw(cmd, mpParticles->getRenderBufIndex());
+        // mpRayMarcher->draw(cmd, mpParticles->getRenderBufIndex());
+
+        // Draw froxel
+        mpFroxelRenderer->draw(cmd);
 
         // Draw points
         mpPoints->draw(cmd, mpParticles->getParticleCount(), mpParticles->getRenderBufIndex(), mPointSize);
@@ -171,7 +178,7 @@ public:
 private:
     std::vector<std::shared_ptr<Pipeline> > getPipelines() const
     {
-        return {mpRayMarcher->getPipeline(), mpLines->getPipeline(), mpParticles->getComputePipeline()};
+        return {mpFroxelRenderer->getPipeline(), mpLines->getPipeline(), mpParticles->getComputePipeline()};
     }
 
     std::shared_ptr<Device> mpDevice;
@@ -182,6 +189,7 @@ private:
     std::unique_ptr<LineRenderer> mpLines;
     std::unique_ptr<PointRenderer> mpPoints;
     std::unique_ptr<ParticleSystem> mpParticles;
+    std::unique_ptr<FroxelRenderer> mpFroxelRenderer;
     std::unique_ptr<RayMarchRenderer> mpRayMarcher;
 
     float mMass = 0.1f;

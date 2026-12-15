@@ -8,6 +8,8 @@ target_sources(NBodySim PRIVATE
 		"PointRenderer.h"
 		"RayMarchRenderer.cpp"
 		"RayMarchRenderer.h"
+		"FroxelRenderer.cpp"
+		"FroxelRenderer.h"
 		"Particle.h"
 		"ParticleSystem.cpp"
 		"ParticleSystem.h"
@@ -21,4 +23,5 @@ add_shaders(NBodySim
 		"shaders/Fullscreen.vert"
 		"shaders/RayMarcher.frag"
 		"shaders/ComputeShader.comp"
+		"shaders/Froxel.frag"
 )

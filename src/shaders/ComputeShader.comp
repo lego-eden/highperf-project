@@ -28,7 +28,7 @@ layout(std430, set = 1, binding = 0) buffer Particles {
     Particle particles[];
 };
 
-layout (binding = 0, r32ui) uniform uimage3D densityField;
+layout (set = 1, binding = 1, r32ui) uniform uimage3D densityField;
 
 layout(push_constant) uniform PushConstant {
     float delta; // 4
