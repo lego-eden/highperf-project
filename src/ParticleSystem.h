@@ -2,6 +2,7 @@
 
 #include "Mandrill.h"
 #include "Particle.h"
+#include "Texture.h"
 
 class ParticleSystem {
 public:
@@ -9,7 +10,7 @@ public:
 
     struct ComputePushConstant {
         float delta;
-        float mass;
+        float cubeSize;
         uint32_t particleCount;
         uint32_t readBuf;
         uint32_t writeBuf;
@@ -17,12 +18,12 @@ public:
 
     ParticleSystem(const std::shared_ptr<Mandrill::Device> &pDevice,
                    float cubeSize = 1.0f,
-                   uint32_t particleCount = kDefaultParticleCount,
-                   float particleRadius = 0.025f);
+                   uint32_t particleCount = kDefaultParticleCount);
 
     void setupParticles();
+    static float randomStarMass();
     void advanceBuffer(){ mReadBufIndex = !mReadBufIndex; }
-    void dispatch(VkCommandBuffer cmd, float delta, float mass) const;
+    void dispatch(VkCommandBuffer cmd, float delta) const;
 
     std::shared_ptr<Mandrill::Buffer> getBuffer() const { return mpParticleBuffer; }
     std::shared_ptr<Mandrill::ComputePipeline> getComputePipeline() const { return mpComputePipeline; }
@@ -31,9 +32,22 @@ public:
 
     float getCubeSize() const { return mCubeSize; }
 
+    std::shared_ptr<Mandrill::Image> getDensityRed() const { return mpDensityRed; }
+    std::shared_ptr<Mandrill::Image> getDensityGreen() const { return mpDensityGreen; }
+    std::shared_ptr<Mandrill::Image> getDensityBlue() const { return mpDensityBlue; }
+
 private:
     std::shared_ptr<Mandrill::Device> mpDevice;
     std::shared_ptr<Mandrill::Buffer> mpParticleBuffer;
+
+    std::shared_ptr<Mandrill::Image> mpDensityRed;
+    std::shared_ptr<Mandrill::Image> mpDensityGreen;
+    std::shared_ptr<Mandrill::Image> mpDensityBlue;
+
+    std::shared_ptr<Mandrill::Texture> mpDensityTextureRed;
+    std::shared_ptr<Mandrill::Texture> mpDensityTextureGreen;
+    std::shared_ptr<Mandrill::Texture> mpDensityTextureBlue;
+
     std::shared_ptr<Mandrill::ComputePipeline> mpComputePipeline;
 
     float mCubeSize;

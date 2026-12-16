@@ -5,7 +5,10 @@ using namespace Mandrill;
 RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
                                    const std::shared_ptr<Pass> &pPass,
                                    const std::shared_ptr<Camera> &pCamera,
-                                   const std::shared_ptr<Buffer> &pParticleBuffer)
+                                   const std::shared_ptr<Image> &pDensityRed,
+                                   const std::shared_ptr<Image> &pDensityGreen,
+                                   const std::shared_ptr<Image> &pDensityBlue,
+                                   float cubeSize)
 {
     std::vector<VkVertexInputBindingDescription> emptyBindings;
     std::vector<VkVertexInputAttributeDescription> emptyAttributes;
@@ -20,16 +23,21 @@ RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
 
     mpPipeline = pDevice->createPipeline(pPass, pShader, desc);
     pShader->setResource("camera", pCamera->getUniformBuffer());
-    pShader->setResource("Particles", pParticleBuffer);
+    pShader->setResource("densityR", pDensityRed);
+    pShader->setResource("densityG", pDensityGreen);
+    pShader->setResource("densityB", pDensityBlue);
+
+    mCubeSize = cubeSize;
 }
 
-void RayMarchRenderer::draw(VkCommandBuffer cmd, uint32_t readBuf) const
+void RayMarchRenderer::draw(VkCommandBuffer cmd, float gain) const
 {
     mpPipeline->bind(cmd);
     vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
 
     RenderPushConstant pushConstant = {
-        .readBuf = readBuf,
+        .cubeSize = mCubeSize,
+        .gain = gain
     };
     vkCmdPushConstants(cmd, mpPipeline->getLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(pushConstant), &pushConstant);
