@@ -99,7 +99,7 @@ void main() {
 
     acceleration *= G_astro;
 
-    float dt = pushConstant.delta * 500.0;
+    float dt = pushConstant.delta;
     readParticle.velocity.xyz += acceleration * dt;
     readParticle.position.xyz += readParticle.velocity.xyz * dt;
     readParticle.position.xyz -= pushConstant.cubeSize * round(readParticle.position.xyz / pushConstant.cubeSize);

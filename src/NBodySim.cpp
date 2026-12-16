@@ -12,7 +12,7 @@ using namespace Mandrill;
 
 class NBodySim : public App {
 public:
-    static constexpr uint32_t kParticleCount = 16 * 1024;
+    static constexpr uint32_t kParticleCount = 32 * 1024;
     static constexpr float kCubeSize = 2.0f;
 
     NBodySim() : App("N-Body Sim", 1280, 720)
@@ -34,10 +34,11 @@ public:
 
         // Setup camera
         mpCamera = mpDevice->createCamera();
-        mpCamera->setPosition(glm::vec3(5.0f, 0.0f, 0.0f));
+        mpCamera->setPosition(glm::vec3(3.0f, 0.0f, 0.0f));
         mpCamera->setTarget(glm::vec3(0.0f, 0.0f, 0.0f));
         mpCamera->setFov(60.0f);
         mpCamera->setAspectRatio(mpSwapchain->getAspectRatio());
+        mpCamera->setMoveSpeed(0.5f);
 
 
         // Setup particles
@@ -82,7 +83,7 @@ public:
             mpCamera->update(mpWindow, delta, getCursorDelta());
         }
 
-        mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f);
+        mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f) * timeSpeed;
         mTime += mDelta;
         mpParticles->advanceBuffer();
     }
@@ -135,15 +136,16 @@ public:
         if (ImGui::Begin("N-Body Sim"))
         {
             ImGui::Checkbox("Pause", &mPaused);
-            ImGui::SliderFloat("Point size", &mPointSize, 1.0f, 8.0f, "%.1f");
-            ImGui::SliderFloat("Gas gain", &mGain, 0.0f, 1.0f, "%.2f");
+            ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 8.0f, "%.1f");
+            ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 1.0f, "%.2f");
+            ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 1000.0f, "%.0f");
 
             if (ImGui::Button("Reset particles"))
             {
                 mpParticles->setupParticles();
             }
             ImGui::SeparatorText("Metrics");
-            ImGui::Text("Time: %.1f", mTime);
+            ImGui::Text("Time: %.1f Years", mTime);
             ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
             ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
 
@@ -205,6 +207,7 @@ private:
     bool mPaused = true;
     float mTime = 0.0f;
     float mDelta = 0.0f;
+    float timeSpeed = 500.0;
 };
 
 int main()
