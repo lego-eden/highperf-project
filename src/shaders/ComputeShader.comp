@@ -1,18 +1,18 @@
 #version 460
 
 #define G (6.6743E-11)
-#define G_astro (1.5590*10E-13)
+#define G_astro (1.5590 * 10E-13)
 
 // One workgroup covers this many particles. The dispatch is given in particles, and ComputePipeline rounds the count
 // up to whole workgroups, so the invocations past the end are guarded against below.
-layout(local_size_x = 256) in;
+layout (local_size_x = 256) in;
 
 struct Particle {
     vec4 position; // xyz = position, w unused
     vec4 velocity; // xyz = velocity, w unused
 };
 
-layout(std430, set = 1, binding = 0) buffer Particles {
+layout (std430, set = 1, binding = 0) buffer Particles {
     // this contains both particles to be written and read
     // size is thus 2 * pushConstant.particleCount
     // first index into read buffer is (readBuf * particleCount)
@@ -20,11 +20,11 @@ layout(std430, set = 1, binding = 0) buffer Particles {
     Particle particles[];
 };
 
-layout(set = 1, binding = 1, r32ui) uniform uimage3D densityR;
-layout(set = 1, binding = 2, r32ui) uniform uimage3D densityG;
-layout(set = 1, binding = 3, r32ui) uniform uimage3D densityB;
+layout (set = 1, binding = 1, r32ui) uniform uimage3D densityR;
+layout (set = 1, binding = 2, r32ui) uniform uimage3D densityG;
+layout (set = 1, binding = 3, r32ui) uniform uimage3D densityB;
 
-layout(push_constant) uniform PushConstant {
+layout (push_constant) uniform PushConstant {
     float delta; // 4
     float cubeSize;  // 4
     uint particleCount; // 4
@@ -32,25 +32,29 @@ layout(push_constant) uniform PushConstant {
     uint writeBuf; // 4
 } pushConstant;
 
-// same as in Point fragment shader
 vec3 massToColor(float mass) {
     float logMass = log2(mass);
 
-    vec3 red = vec3(1.00, 0.38, 0.15); // M-type
-    vec3 amber = vec3(1.00, 0.78, 0.50); // K-type
-    vec3 white = vec3(1.00, 0.97, 0.92); // G/F-type
-    vec3 blue  = vec3(0.55, 0.75, 1.00); // B/O-type
+    vec3 crimson = vec3(0.75, 0.04, 0.24);
+    vec3 gold = vec3(0.95, 0.38, 0.05);
+    vec3 emerald = vec3(0.04, 0.72, 0.45);
+    vec3 teal = vec3(0.02, 0.55, 0.95);
+    vec3 cobalt = vec3(0.08, 0.26, 1.00);
+    vec3 cyan = vec3(0.28, 0.78, 1.00);
 
-    vec3 color = mix(red, amber, smoothstep(-3.64, -0.7, logMass));
-    color = mix(color, white, smoothstep(-0.7, 0.3, logMass));
-    color = mix(color, blue, smoothstep(0.3, 4.0, logMass));
+    vec3 color = mix(crimson, gold, smoothstep(-3.3, -2.5, logMass));
+    color = mix(color, emerald, smoothstep(-2.5, -1.9, logMass));
+    color = mix(color, teal, smoothstep(-1.9, -1.1, logMass));
+    color = mix(color, cobalt, smoothstep(-1.1, 0.4, logMass));
+    color = mix(color, cyan, smoothstep(0.4, 2.0, logMass));
+    // holy tweak city
     return color;
 }
 
 void main() {
     uint index = gl_GlobalInvocationID.x;
-    uint readOffset = pushConstant.particleCount*pushConstant.readBuf;
-    uint writeOffset = pushConstant.particleCount*pushConstant.writeBuf;
+    uint readOffset = pushConstant.particleCount * pushConstant.readBuf;
+    uint writeOffset = pushConstant.particleCount * pushConstant.writeBuf;
     uint readIndex = readOffset + index;
     uint writeIndex = writeOffset + index;
 
@@ -109,10 +113,10 @@ void main() {
     const float eps = 0.05;
     const float SCALE = 1.0;
 
-    vec3  particleColor = massToColor(mass);
+    vec3 particleColor = massToColor(mass);
     ivec3 imageDims = imageSize(densityR);
     float voxelSize = pushConstant.cubeSize / float(imageDims.x);
-    int   maxStep = 5;
+    int maxStep = 4;
 
     vec3 uvw = (readParticle.position.xyz / pushConstant.cubeSize) + 0.5;   // partile in uvw space
     ivec3 center = clamp(ivec3(uvw * vec3(imageDims)), ivec3(0), imageDims - 1);    // texture space

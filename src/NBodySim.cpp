@@ -104,7 +104,7 @@ public:
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Draw ray marcher
-        mpRayMarcher->draw(cmd);
+        mpRayMarcher->draw(cmd, mGain);
 
         // Draw froxel
         //mpFroxelRenderer->draw(cmd);
@@ -136,6 +136,7 @@ public:
         {
             ImGui::Checkbox("Pause", &mPaused);
             ImGui::SliderFloat("Point size", &mPointSize, 1.0f, 8.0f, "%.1f");
+            ImGui::SliderFloat("Gas gain", &mGain, 0.0f, 1.0f, "%.2f");
 
             if (ImGui::Button("Reset particles"))
             {
@@ -200,6 +201,7 @@ private:
 
     float mPointSize = 5.0f;
 
+    float mGain = 0.05;
     bool mPaused = true;
     float mTime = 0.0f;
     float mDelta = 0.0f;

@@ -7,28 +7,29 @@ layout (set = 0, binding = 0) uniform CameraUniformDynamic {
     mat4 proj_inv;
 } camera;
 
-layout(set = 1, binding = 0, r32ui) readonly uniform uimage3D densityR;
-layout(set = 1, binding = 1, r32ui) readonly uniform uimage3D densityG;
-layout(set = 1, binding = 2, r32ui) readonly uniform uimage3D densityB;
+layout (set = 1, binding = 0, r32ui) readonly uniform uimage3D densityR;
+layout (set = 1, binding = 1, r32ui) readonly uniform uimage3D densityG;
+layout (set = 1, binding = 2, r32ui) readonly uniform uimage3D densityB;
 
 layout (push_constant) uniform RenderPushConstant {
     float cubeSize;
+    float gain;
 } pushConstant;
 
 layout (location = 0) in vec2 inCoord;
 layout (location = 0) out vec4 outColor;
 
-const int STEP_COUNT = 450;
+const int STEP_COUNT = 256;
 
 bool intersectCube(vec3 rayOrigin, vec3 rayDir, float halfCube, out float tNear, out float tFar) {
-    vec3 t0 = (-vec3(halfCube) - rayOrigin) / rayDir;
-    vec3 t1 = ( vec3(halfCube) - rayOrigin) / rayDir;
+    vec3 t0 = (- vec3(halfCube) - rayOrigin) / rayDir;
+    vec3 t1 = (vec3(halfCube) - rayOrigin) / rayDir;
 
     vec3 tMin = min(t0, t1);
     vec3 tMax = max(t0, t1);
 
     tNear = max(max(tMin.x, tMin.y), tMin.z);
-    tFar  = min(min(tMax.x, tMax.y), tMax.z);
+    tFar = min(min(tMax.x, tMax.y), tMax.z);
 
     return tFar > max(tNear, 0.0);
 }
@@ -57,18 +58,16 @@ void main() {
 
     vec3 totalColor = vec3(0.0);
 
-    const float GAIN = 0.05;
-
     for (int i = 0; i < STEP_COUNT; i++) {
         vec3 uvw = (rayPos / pushConstant.cubeSize) + 0.5;  // in voxel texture space
         ivec3 cell = clamp(ivec3(uvw * vec3(dims)), ivec3(0), dims - 1);    // voxel cell world space
 
         vec3 rgb = vec3(
-            imageLoad(densityR, cell).r,
-            imageLoad(densityG, cell).r,
-            imageLoad(densityB, cell).r);
+        imageLoad(densityR, cell).r,
+        imageLoad(densityG, cell).r,
+        imageLoad(densityB, cell).r);
 
-        totalColor += rgb * stepSize * GAIN;
+        totalColor += rgb * stepSize * pushConstant.gain;
         rayPos += rayDir * stepSize;
     }
 

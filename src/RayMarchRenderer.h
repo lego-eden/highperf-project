@@ -6,6 +6,7 @@ class RayMarchRenderer {
 public:
     struct RenderPushConstant {
         float cubeSize;
+        float gain;
     };
 
     RayMarchRenderer(const std::shared_ptr<Mandrill::Device> &pDevice,
@@ -16,7 +17,7 @@ public:
                      const std::shared_ptr<Mandrill::Image> &pDensityBlue,
                      float cubeSize);
 
-    void draw(VkCommandBuffer cmd) const;
+    void draw(VkCommandBuffer cmd, float gain) const;
 
     std::shared_ptr<Mandrill::Pipeline> getPipeline() const { return mpPipeline; }
 

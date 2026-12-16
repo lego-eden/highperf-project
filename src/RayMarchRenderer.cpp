@@ -30,13 +30,14 @@ RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
     mCubeSize = cubeSize;
 }
 
-void RayMarchRenderer::draw(VkCommandBuffer cmd) const
+void RayMarchRenderer::draw(VkCommandBuffer cmd, float gain) const
 {
     mpPipeline->bind(cmd);
     vkCmdSetCullMode(cmd, VK_CULL_MODE_NONE);
 
     RenderPushConstant pushConstant = {
         .cubeSize = mCubeSize,
+        .gain = gain
     };
     vkCmdPushConstants(cmd, mpPipeline->getLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                        sizeof(pushConstant), &pushConstant);
