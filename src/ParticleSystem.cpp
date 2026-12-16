@@ -64,6 +64,12 @@ void ParticleSystem::setupParticles(uint32_t particleCount)
     mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle));
     mpParticleBuffer->copyFromHost(particles.data(), particles.size() * sizeof(Particle), particles.size() * sizeof(Particle));
     mReadBufIndex = 0;
+    // initial transition of images to general format,
+    // needed because if paused dispatch never runs,
+    // and thus never transitions the image layout
+    VkCommandBuffer cmd = Helpers::cmdBegin(mpDevice);
+    dispatch(cmd, 0.0f, false);
+    Helpers::cmdEnd(mpDevice, cmd);
 }
 
 float ParticleSystem::randomStarMass()
@@ -85,8 +91,9 @@ float ParticleSystem::randomStarMass()
     return mass;
 }
 
-void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta) const
+void ParticleSystem::dispatch(VkCommandBuffer cmd, float delta, bool paused) const
 {
+    if (paused) return;
     std::array<std::shared_ptr<Image>, 3> densityImages = {
         mpDensityRed, mpDensityGreen, mpDensityBlue
     };

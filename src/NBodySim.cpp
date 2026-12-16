@@ -84,7 +84,7 @@ public:
 
         mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f) * timeSpeed;
         mTime += mDelta;
-        mpParticles->advanceBuffer();
+        mpParticles->advanceBuffer(mPaused);
     }
 
     void render() override
@@ -99,7 +99,7 @@ public:
         // Acquire frame from swapchain and prepare rasterizer
         VkCommandBuffer cmd = mpSwapchain->acquireNextImage();
 
-        mpParticles->dispatch(cmd, mDelta);
+        mpParticles->dispatch(cmd, mDelta, mPaused);
 
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
@@ -142,7 +142,7 @@ public:
             ImGui::Checkbox("Wireframe", &wireframe);
             ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
             ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.5f, "%.2f");
-            ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 1000.0f, "%.0f");
+            ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 10000.0f, "%.0f");
             ImGui::SliderInt("Number of particels", &mParticleCount, 1, kMaxParticleCount);
 
             if (ImGui::Button("Reset particles"))

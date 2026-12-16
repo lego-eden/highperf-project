@@ -23,8 +23,8 @@ public:
 
     void setupParticles(uint32_t particleCount);
     static float randomStarMass();
-    void advanceBuffer(){ mReadBufIndex = !mReadBufIndex; }
-    void dispatch(VkCommandBuffer cmd, float delta) const;
+    void advanceBuffer(bool paused){ if (!paused) { mReadBufIndex = !mReadBufIndex; } }
+    void dispatch(VkCommandBuffer cmd, float delta, bool paused) const;
 
     std::shared_ptr<Mandrill::Buffer> getBuffer() const { return mpParticleBuffer; }
     std::shared_ptr<Mandrill::ComputePipeline> getComputePipeline() const { return mpComputePipeline; }
