@@ -40,7 +40,6 @@ public:
         mpCamera->setAspectRatio(mpSwapchain->getAspectRatio());
         mpCamera->setMoveSpeed(0.5f);
 
-
         // Setup particles
         mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount);
 
@@ -114,7 +113,10 @@ public:
         mpPoints->draw(cmd, mpParticles->getParticleCount(), mpParticles->getRenderBufIndex(), mPointSize);
 
         // Draw unit box
-        mpLines->draw(cmd);
+        if (wireframe)
+        {
+            mpLines->draw(cmd);
+        }
 
         // Draw GUI
         App::renderGUI(cmd);
@@ -136,8 +138,10 @@ public:
         if (ImGui::Begin("N-Body Sim"))
         {
             ImGui::Checkbox("Pause", &mPaused);
-            ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 8.0f, "%.1f");
-            ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 1.0f, "%.2f");
+            ImGui::SameLine();
+            ImGui::Checkbox("Wireframe", &wireframe);
+            ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
+            ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.5f, "%.2f");
             ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 1000.0f, "%.0f");
 
             if (ImGui::Button("Reset particles"))
@@ -205,6 +209,7 @@ private:
 
     float mGain = 0.05;
     bool mPaused = true;
+    bool wireframe = true;
     float mTime = 0.0f;
     float mDelta = 0.0f;
     float timeSpeed = 500.0;
