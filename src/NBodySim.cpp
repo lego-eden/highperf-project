@@ -141,8 +141,8 @@ public:
             ImGui::SameLine();
             ImGui::Checkbox("Wireframe", &wireframe);
             ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
-            ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.5f, "%.2f");
-            ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 10000.0f, "%.0f");
+            ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.3f, "%.3f");
+            ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 2000.0f, "%.0f");
             ImGui::SliderInt("Particle Count", &mParticleKiloCount, 1, 48, "%d k");
 
             if (ImGui::Button("Reset particles"))
