@@ -77,12 +77,34 @@ public:
         // Wait for GPU to finish rendering and using shared resources
         mpSwapchain->waitForFence();
 
-        if (!keyboardCapturedByGUI() && !mouseCapturedByGUI())
+        if (mAutoOrbit)
+        {
+            glm::vec3 pos = mpCamera->getPosition();
+            float dist = glm::length(pos);
+
+            glm::vec3 up(0.0f, 1.0f, 0.0f);
+            glm::vec3 right = glm::normalize(glm::cross(mpCamera->getDirection(), up));
+            pos += right * mOrbitSpeed * delta;
+
+            if (!keyboardCapturedByGUI())
+            {
+                float zoomSpeed = 1.0f;
+                if (glfwGetKey(mpWindow, GLFW_KEY_W) == GLFW_PRESS) dist -= zoomSpeed * delta;
+                if (glfwGetKey(mpWindow, GLFW_KEY_S) == GLFW_PRESS) dist += zoomSpeed * delta;
+                dist = glm::max(dist, 0.2f);
+            }
+
+            mpCamera->setPosition(glm::normalize(pos) * dist);
+            mpCamera->setTarget(glm::vec3(0.0f));
+            mpCamera->setUp(up);
+            mpCamera->update();
+        }
+        else if (!keyboardCapturedByGUI() && !mouseCapturedByGUI())
         {
             mpCamera->update(mpWindow, delta, getCursorDelta());
         }
 
-        mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f) * timeSpeed;
+        mDelta = mPaused ? 0.0f : std::min(delta, 1.0f / 30.0f) * mTimeSpeed;
         mTime += mDelta;
         mpParticles->advanceBuffer(mPaused);
     }
@@ -113,7 +135,7 @@ public:
         mpPoints->draw(cmd, mpParticles->getParticleCount(), mpParticles->getRenderBufIndex(), mPointSize);
 
         // Draw unit box
-        if (wireframe)
+        if (mWireframe)
         {
             mpLines->draw(cmd);
         }
@@ -137,26 +159,27 @@ public:
         // Here we can add app-specific GUI elements
         if (ImGui::Begin("N-Body Sim"))
         {
+            ImGui::SeparatorText("Metrics");
+            ImGui::Text("Time: %.1f Years", mTime);
+            ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
+            ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
+            ImGui::SeparatorText("Controls");
             ImGui::Checkbox("Pause", &mPaused);
             ImGui::SameLine();
-            ImGui::Checkbox("Wireframe", &wireframe);
+            ImGui::Checkbox("Wireframe", &mWireframe);
             ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
             ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.3f, "%.3f");
-            ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 2000.0f, "%.0f");
+            ImGui::SliderFloat("Time Speed", &mTimeSpeed, 1.0f, 2000.0f, "%.0f");
             ImGui::SliderInt("Particle Count", &mParticleKiloCount, 1, 48, "%d k");
 
             if (ImGui::Button("Reset particles"))
             {
                 mpParticles->setupParticles(mParticleKiloCount * 1024);
             }
-            ImGui::SeparatorText("Metrics");
-            ImGui::Text("Time: %.1f Years", mTime);
-            ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
-            ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
 
             ImGui::SeparatorText("Camera");
-            ImGui::Text("Position: (%.2f , %.2f , %.2f)", mpCamera->getPosition().x, mpCamera->getPosition().y, mpCamera->getPosition().z);
-            ImGui::Text("Direction: (%.2f , %.2f , %.2f) ", mpCamera->getDirection().x, mpCamera->getDirection().y, mpCamera->getDirection().z);
+            ImGui::SliderFloat("Orbit Speed", &mOrbitSpeed, 0.0f, 1.0f, "%.3f");
+            ImGui::Checkbox("Auto Orbit", &mAutoOrbit);
         }
 
         ImGui::End();
@@ -210,10 +233,12 @@ private:
 
     float mGain = 0.05;
     bool mPaused = true;
-    bool wireframe = true;
+    bool mWireframe = true;
+    bool mAutoOrbit = false;
+    float mOrbitSpeed = 0.3;
     float mTime = 0.0f;
     float mDelta = 0.0f;
-    float timeSpeed = 500.0;
+    float mTimeSpeed = 500.0;
     int mParticleKiloCount = 16;
 };
 
