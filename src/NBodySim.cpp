@@ -12,8 +12,8 @@ using namespace Mandrill;
 
 class NBodySim : public App {
 public:
-    static constexpr uint32_t kParticleCount = 32 * 1024;
     static constexpr float kCubeSize = 2.0f;
+    static constexpr uint32_t kMaxParticleCount = 48000;
 
     NBodySim() : App("N-Body Sim", 1280, 720)
     {
@@ -41,7 +41,7 @@ public:
         mpCamera->setMoveSpeed(0.5f);
 
         // Setup particles
-        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount);
+        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kMaxParticleCount, mParticleCount);
 
         // Setup unit box
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
@@ -143,10 +143,11 @@ public:
             ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
             ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.5f, "%.2f");
             ImGui::SliderFloat("Time Speed", &timeSpeed, 1.0f, 1000.0f, "%.0f");
+            ImGui::SliderInt("Number of particels", &mParticleCount, 1, kMaxParticleCount);
 
             if (ImGui::Button("Reset particles"))
             {
-                mpParticles->setupParticles();
+                mpParticles->setupParticles(mParticleCount);
             }
             ImGui::SeparatorText("Metrics");
             ImGui::Text("Time: %.1f Years", mTime);
@@ -213,6 +214,7 @@ private:
     float mTime = 0.0f;
     float mDelta = 0.0f;
     float timeSpeed = 500.0;
+    int mParticleCount = 16 * 1024;
 };
 
 int main()

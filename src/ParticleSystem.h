@@ -17,20 +17,21 @@ public:
     };
 
     ParticleSystem(const std::shared_ptr<Mandrill::Device> &pDevice,
-                   float cubeSize = 1.0f,
-                   uint32_t particleCount = kDefaultParticleCount);
+                   float cubeSize,
+                   uint32_t maxParticleCount,
+                   uint32_t particleCount);
 
-    void setupParticles();
+    void setupParticles(uint32_t particleCount);
     static float randomStarMass();
     void advanceBuffer(){ mReadBufIndex = !mReadBufIndex; }
     void dispatch(VkCommandBuffer cmd, float delta) const;
 
     std::shared_ptr<Mandrill::Buffer> getBuffer() const { return mpParticleBuffer; }
     std::shared_ptr<Mandrill::ComputePipeline> getComputePipeline() const { return mpComputePipeline; }
-    uint32_t getParticleCount() const { return mParticleCount; }
     uint32_t getRenderBufIndex() const { return !mReadBufIndex; }
 
     float getCubeSize() const { return mCubeSize; }
+    uint32_t getParticleCount() const { return mParticleCount; }
 
     std::shared_ptr<Mandrill::Image> getDensityRed() const { return mpDensityRed; }
     std::shared_ptr<Mandrill::Image> getDensityGreen() const { return mpDensityGreen; }
@@ -51,7 +52,8 @@ private:
     std::shared_ptr<Mandrill::ComputePipeline> mpComputePipeline;
 
     float mCubeSize;
-    uint32_t mParticleCount;
     float mParticleRadius;
+    uint32_t mMaxParticleCount;
+    uint32_t mParticleCount;
     uint32_t mReadBufIndex = 0;
 };

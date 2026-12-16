@@ -2,10 +2,10 @@
 
 using namespace Mandrill;
 
-ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, float cubeSize, uint32_t particleCount)
-    : mpDevice(pDevice), mCubeSize(cubeSize), mParticleCount(particleCount)
+ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, float cubeSize, uint32_t maxParticleCount, uint32_t particleCount)
+    : mpDevice(pDevice), mCubeSize(cubeSize), mMaxParticleCount(maxParticleCount), mParticleCount(particleCount)
 {
-    mpParticleBuffer = mpDevice->createBuffer(2 * mParticleCount * sizeof(Particle),
+    mpParticleBuffer = mpDevice->createBuffer(2 * maxParticleCount * sizeof(Particle),
                                               VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
@@ -41,11 +41,12 @@ ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, float cub
     pComputeShader->setResource("densityG", mpDensityGreen);
     pComputeShader->setResource("densityB", mpDensityBlue);
 
-    setupParticles();
+    setupParticles(particleCount);
 }
 
-void ParticleSystem::setupParticles()
+void ParticleSystem::setupParticles(uint32_t particleCount)
 {
+    mParticleCount = particleCount;
     std::vector<Particle> particles(mParticleCount);
 
     float bounds = std::max(0.0f, 0.5f * mCubeSize);
