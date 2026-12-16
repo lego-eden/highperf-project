@@ -5,7 +5,10 @@ using namespace Mandrill;
 RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
                                    const std::shared_ptr<Pass> &pPass,
                                    const std::shared_ptr<Camera> &pCamera,
-                                   const std::shared_ptr<Image> &pDensityField, float cubeSize)
+                                   const std::shared_ptr<Image> &pDensityRed,
+                                   const std::shared_ptr<Image> &pDensityGreen,
+                                   const std::shared_ptr<Image> &pDensityBlue,
+                                   float cubeSize)
 {
     std::vector<VkVertexInputBindingDescription> emptyBindings;
     std::vector<VkVertexInputAttributeDescription> emptyAttributes;
@@ -20,7 +23,9 @@ RayMarchRenderer::RayMarchRenderer(const std::shared_ptr<Device> &pDevice,
 
     mpPipeline = pDevice->createPipeline(pPass, pShader, desc);
     pShader->setResource("camera", pCamera->getUniformBuffer());
-    pShader->setResource("densityField", pDensityField);
+    pShader->setResource("densityR", pDensityRed);
+    pShader->setResource("densityG", pDensityGreen);
+    pShader->setResource("densityB", pDensityBlue);
 
     mCubeSize = cubeSize;
 }

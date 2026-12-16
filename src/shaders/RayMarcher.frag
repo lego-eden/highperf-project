@@ -7,7 +7,9 @@ layout (set = 0, binding = 0) uniform CameraUniformDynamic {
     mat4 proj_inv;
 } camera;
 
-layout(set = 1, binding = 0, r32ui) readonly uniform uimage3D densityField;
+layout(set = 1, binding = 0, r32ui) readonly uniform uimage3D densityR;
+layout(set = 1, binding = 1, r32ui) readonly uniform uimage3D densityG;
+layout(set = 1, binding = 2, r32ui) readonly uniform uimage3D densityB;
 
 layout (push_constant) uniform RenderPushConstant {
     float cubeSize;
@@ -50,8 +52,7 @@ void main() {
     float tStart = max(tNear, 0.0); // if inside cube
     float stepSize = (tFar - tStart) / float(STEP_COUNT);   // divide ray by step count
 
-    ivec3 dims = imageSize(densityField);
-    vec3 particleColor = vec3(0.2, 0.2, 0.8); // we should have RGB voxel textures.
+    ivec3 dims = imageSize(densityR);
     vec3 rayPos = rayOrigin + rayDir * (tStart + 0.5 * stepSize);
 
     vec3 totalColor = vec3(0.0);
@@ -62,11 +63,12 @@ void main() {
         vec3 uvw = (rayPos / pushConstant.cubeSize) + 0.5;  // in voxel texture space
         ivec3 cell = clamp(ivec3(uvw * vec3(dims)), ivec3(0), dims - 1);    // voxel cell world space
 
-        float density = float(imageLoad(densityField, cell).r); // sample sample sample
-        if (density > 0.0) {
-            totalColor += particleColor * density * stepSize * GAIN;
-        }
+        vec3 rgb = vec3(
+            imageLoad(densityR, cell).r,
+            imageLoad(densityG, cell).r,
+            imageLoad(densityB, cell).r);
 
+        totalColor += rgb * stepSize * GAIN;
         rayPos += rayDir * stepSize;
     }
 

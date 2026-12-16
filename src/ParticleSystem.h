@@ -17,7 +17,6 @@ public:
     };
 
     ParticleSystem(const std::shared_ptr<Mandrill::Device> &pDevice,
-                   const std::shared_ptr<Mandrill::Camera> &pCamera,
                    float cubeSize = 1.0f,
                    uint32_t particleCount = kDefaultParticleCount);
 
@@ -33,14 +32,22 @@ public:
 
     float getCubeSize() const { return mCubeSize; }
 
-    std::shared_ptr<Mandrill::Texture> getDensityTexture() const { return mpDensityFieldTexture; }
-    std::shared_ptr<Mandrill::Image> getDensityField() const { return mpDensityField; }
+    std::shared_ptr<Mandrill::Image> getDensityRed() const { return mpDensityRed; }
+    std::shared_ptr<Mandrill::Image> getDensityGreen() const { return mpDensityGreen; }
+    std::shared_ptr<Mandrill::Image> getDensityBlue() const { return mpDensityBlue; }
 
 private:
     std::shared_ptr<Mandrill::Device> mpDevice;
     std::shared_ptr<Mandrill::Buffer> mpParticleBuffer;
-    std::shared_ptr<Mandrill::Image> mpDensityField;
-    std::shared_ptr<Mandrill::Texture> mpDensityFieldTexture;
+
+    std::shared_ptr<Mandrill::Image> mpDensityRed;
+    std::shared_ptr<Mandrill::Image> mpDensityGreen;
+    std::shared_ptr<Mandrill::Image> mpDensityBlue;
+
+    std::shared_ptr<Mandrill::Texture> mpDensityTextureRed;
+    std::shared_ptr<Mandrill::Texture> mpDensityTextureGreen;
+    std::shared_ptr<Mandrill::Texture> mpDensityTextureBlue;
+
     std::shared_ptr<Mandrill::ComputePipeline> mpComputePipeline;
 
     float mCubeSize;

@@ -10,6 +10,8 @@ void main() {
         discard;
     }
 
-    float alpha = exp(-r2 * 18.0);
+    const float widthFactor = 18.0;
+
+    float alpha = exp(-r2 * widthFactor);
     outColor = vec4(inColor, alpha);
 }

@@ -12,13 +12,6 @@ struct Particle {
     vec4 velocity; // xyz = velocity, w unused
 };
 
-layout (set = 0, binding = 0) uniform CameraUniformDynamic {
-    mat4 view;
-    mat4 view_inv;
-    mat4 proj;
-    mat4 proj_inv;
-} camera;
-
 layout(std430, set = 1, binding = 0) buffer Particles {
     // this contains both particles to be written and read
     // size is thus 2 * pushConstant.particleCount
@@ -27,7 +20,9 @@ layout(std430, set = 1, binding = 0) buffer Particles {
     Particle particles[];
 };
 
-layout (set = 1, binding = 1, r32ui) uniform uimage3D densityField;
+layout(set = 1, binding = 1, r32ui) uniform uimage3D densityR;
+layout(set = 1, binding = 2, r32ui) uniform uimage3D densityG;
+layout(set = 1, binding = 3, r32ui) uniform uimage3D densityB;
 
 layout(push_constant) uniform PushConstant {
     float delta; // 4
@@ -36,6 +31,21 @@ layout(push_constant) uniform PushConstant {
     uint readBuf; // 4
     uint writeBuf; // 4
 } pushConstant;
+
+// same as in Point fragment shader
+vec3 massToColor(float mass) {
+    float logMass = log2(mass);
+
+    vec3 red = vec3(1.00, 0.38, 0.15); // M-type
+    vec3 amber = vec3(1.00, 0.78, 0.50); // K-type
+    vec3 white = vec3(1.00, 0.97, 0.92); // G/F-type
+    vec3 blue  = vec3(0.55, 0.75, 1.00); // B/O-type
+
+    vec3 color = mix(red, amber, smoothstep(-3.64, -0.7, logMass));
+    color = mix(color, white, smoothstep(-0.7, 0.3, logMass));
+    color = mix(color, blue, smoothstep(0.3, 4.0, logMass));
+    return color;
+}
 
 void main() {
     uint index = gl_GlobalInvocationID.x;
@@ -99,7 +109,8 @@ void main() {
     const float eps = 0.05;
     const float SCALE = 1.0;
 
-    ivec3 imageDims = imageSize(densityField);
+    vec3  particleColor = massToColor(mass);
+    ivec3 imageDims = imageSize(densityR);
     float voxelSize = pushConstant.cubeSize / float(imageDims.x);
     int   maxStep = 5;
 
@@ -124,10 +135,10 @@ void main() {
                 float t = 1.0 - (r2 / R2);
                 float light = (t * t) / (r2 + eps);
 
-                uint contrib = uint(light * SCALE);
-                if (contrib > 0u) {
-                    imageAtomicAdd(densityField, cell, contrib);
-                }
+                uvec3 contrib = uvec3(particleColor * light * SCALE);
+                if (contrib.r > 0u) imageAtomicAdd(densityR, cell, contrib.r);
+                if (contrib.g > 0u) imageAtomicAdd(densityG, cell, contrib.g);
+                if (contrib.b > 0u) imageAtomicAdd(densityB, cell, contrib.b);
             }
         }
     }

@@ -41,7 +41,7 @@ public:
 
 
         // Setup particles
-        mpParticles = std::make_unique<ParticleSystem>(mpDevice, mpCamera, kCubeSize, kParticleCount);
+        mpParticles = std::make_unique<ParticleSystem>(mpDevice, kCubeSize, kParticleCount);
 
         // Setup unit box
         mpLines = std::make_unique<LineRenderer>(mpDevice, mpPass, mpCamera);
@@ -52,7 +52,13 @@ public:
         mpPoints = std::make_unique<PointRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
 
         // Setup ray marcher
-        mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getDensityField(), kCubeSize);
+        mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice,
+                                                          mpPass,
+                                                          mpCamera,
+                                                          mpParticles->getDensityRed(),
+                                                          mpParticles->getDensityGreen(),
+                                                          mpParticles->getDensityBlue(),
+                                                          kCubeSize);
 
         // Setup froxel
         //mpFroxelRenderer = std::make_unique<FroxelRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getDensityField());
@@ -136,6 +142,7 @@ public:
                 mpParticles->setupParticles();
             }
             ImGui::SeparatorText("Metrics");
+            ImGui::Text("Time: %.1f", mTime);
             ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
             ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
 
@@ -191,7 +198,7 @@ private:
     std::unique_ptr<FroxelRenderer> mpFroxelRenderer;
     std::unique_ptr<RayMarchRenderer> mpRayMarcher;
 
-    float mPointSize = 2.0f;
+    float mPointSize = 5.0f;
 
     bool mPaused = true;
     float mTime = 0.0f;
