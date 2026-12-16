@@ -12,8 +12,8 @@ using namespace Mandrill;
 
 class NBodySim : public App {
 public:
-    static constexpr uint32_t kParticleCount = 32 * 1024;
-    static constexpr float kCubeSize = 1.0f;
+    static constexpr uint32_t kParticleCount = 16 * 1024;
+    static constexpr float kCubeSize = 2.0f;
 
     NBodySim() : App("N-Body Sim", 1280, 720)
     {
@@ -52,10 +52,10 @@ public:
         mpPoints = std::make_unique<PointRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
 
         // Setup ray marcher
-        // mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getBuffer());
+        mpRayMarcher = std::make_unique<RayMarchRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getDensityField(), kCubeSize);
 
         // Setup froxel
-        mpFroxelRenderer = std::make_unique<FroxelRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getDensityField());
+        //mpFroxelRenderer = std::make_unique<FroxelRenderer>(mpDevice, mpPass, mpCamera, mpParticles->getDensityField());
 
         // Initialize GUI
         App::createGUI(mpDevice, mpPass);
@@ -98,7 +98,7 @@ public:
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Draw ray marcher
-        // mpRayMarcher->draw(cmd, mpParticles->getRenderBufIndex());
+        mpRayMarcher->draw(cmd);
 
         // Draw froxel
         //mpFroxelRenderer->draw(cmd);
@@ -129,7 +129,6 @@ public:
         if (ImGui::Begin("N-Body Sim"))
         {
             ImGui::Checkbox("Pause", &mPaused);
-            ImGui::SliderFloat("Point mass", &mMass, 0.1f, 10.0f, "%.1f");
             ImGui::SliderFloat("Point size", &mPointSize, 1.0f, 8.0f, "%.1f");
 
             if (ImGui::Button("Reset particles"))
@@ -178,7 +177,7 @@ public:
 private:
     std::vector<std::shared_ptr<Pipeline> > getPipelines() const
     {
-        return {mpFroxelRenderer->getPipeline(), mpLines->getPipeline(), mpParticles->getComputePipeline()};
+        return {mpRayMarcher->getPipeline(), mpLines->getPipeline(), mpParticles->getComputePipeline()};
     }
 
     std::shared_ptr<Device> mpDevice;
@@ -192,7 +191,6 @@ private:
     std::unique_ptr<FroxelRenderer> mpFroxelRenderer;
     std::unique_ptr<RayMarchRenderer> mpRayMarcher;
 
-    float mMass = 0.1f;
     float mPointSize = 2.0f;
 
     bool mPaused = true;

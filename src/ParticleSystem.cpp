@@ -10,7 +10,7 @@ ParticleSystem::ParticleSystem(const std::shared_ptr<Device> &pDevice, const std
                                               VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
     mpDensityField = mpDevice->createImage(
-        320, 180, 128,
+        256, 256, 256,
         1,
         VK_SAMPLE_COUNT_1_BIT,
         VK_FORMAT_R32_UINT,
