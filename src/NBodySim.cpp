@@ -126,7 +126,7 @@ public:
         mpPass->begin(cmd, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 
         // Draw ray marcher
-        mpRayMarcher->draw(cmd, mGain);
+        mpRayMarcher->draw(cmd, mGain, mStepCount);
 
         // Draw froxel
         //mpFroxelRenderer->draw(cmd);
@@ -171,6 +171,7 @@ public:
             ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.3f, "%.3f");
             ImGui::SliderFloat("Time Speed", &mTimeSpeed, 1.0f, 2000.0f, "%.0f");
             ImGui::SliderInt("Particle Count", &mParticleKiloCount, 1, 48, "%d k");
+            ImGui::SliderInt("Step Count", &mStepCount, 1, 512, "%d");
 
             if (ImGui::Button("Reset particles"))
             {
@@ -240,6 +241,7 @@ private:
     float mDelta = 0.0f;
     float mTimeSpeed = 500.0;
     int mParticleKiloCount = 16;
+    int mStepCount = 128;
 };
 
 int main()

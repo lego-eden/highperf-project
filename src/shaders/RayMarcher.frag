@@ -14,12 +14,13 @@ layout (set = 1, binding = 2, r32ui) readonly uniform uimage3D densityB;
 layout (push_constant) uniform RenderPushConstant {
     float cubeSize;
     float gain;
+    uint stepCount;
 } pushConstant;
 
 layout (location = 0) in vec2 inCoord;
 layout (location = 0) out vec4 outColor;
-
-const int STEP_COUNT = 256;
+//
+// const int STEP_COUNT = 256;
 
 bool intersectCube(vec3 rayOrigin, vec3 rayDir, float halfCube, out float tNear, out float tFar) {
     vec3 t0 = (- vec3(halfCube) - rayOrigin) / rayDir;
@@ -51,14 +52,14 @@ void main() {
     }
 
     float tStart = max(tNear, 0.0); // if inside cube
-    float stepSize = (tFar - tStart) / float(STEP_COUNT);   // divide ray by step count
+    float stepSize = (tFar - tStart) / float(pushConstant.stepCount);   // divide ray by step count
 
     ivec3 dims = imageSize(densityR);
     vec3 rayPos = rayOrigin + rayDir * (tStart + 0.5 * stepSize);
 
     vec3 totalColor = vec3(0.0);
 
-    for (int i = 0; i < STEP_COUNT; i++) {
+    for (int i = 0; i < pushConstant.stepCount; i++) {
         vec3 uvw = (rayPos / pushConstant.cubeSize) + 0.5;  // in voxel texture space
         ivec3 cell = clamp(ivec3(uvw * vec3(dims)), ivec3(0), dims - 1);    // voxel cell world space
 
