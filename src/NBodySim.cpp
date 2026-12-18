@@ -150,40 +150,43 @@ public:
 
     void appGUI(ImGuiContext *pContext) override
     {
-        ImGui::SetCurrentContext(pContext);
-        ImGuiIO &io = ImGui::GetIO();
-
-        // Render the base GUI, the menu bar with its subwindows
-        App::baseGUI(mpDevice, mpSwapchain, getPipelines());
-
-        // Here we can add app-specific GUI elements
-        if (ImGui::Begin("N-Body Sim"))
+        if (mShowGui)
         {
-            ImGui::SeparatorText("Metrics");
-            ImGui::Text("Time: %.1f Years", mTime);
-            ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
-            ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
-            ImGui::SeparatorText("Controls");
-            ImGui::Checkbox("Pause", &mPaused);
-            ImGui::SameLine();
-            ImGui::Checkbox("Wireframe", &mWireframe);
-            ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
-            ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.3f, "%.3f");
-            ImGui::SliderFloat("Time Speed", &mTimeSpeed, 1.0f, 2000.0f, "%.0f");
-            ImGui::SliderInt("Particle Count", &mParticleKiloCount, 1, 48, "%d k");
-            ImGui::SliderInt("Step Count", &mStepCount, 1, 512, "%d");
+            ImGui::SetCurrentContext(pContext);
+            ImGuiIO &io = ImGui::GetIO();
 
-            if (ImGui::Button("Reset particles"))
+            // Render the base GUI, the menu bar with its subwindows
+            App::baseGUI(mpDevice, mpSwapchain, getPipelines());
+
+            // Here we can add app-specific GUI elements
+            if (ImGui::Begin("N-Body Sim"))
             {
-                mpParticles->setupParticles(mParticleKiloCount * 1024);
+                ImGui::SeparatorText("Metrics");
+                ImGui::Text("Time: %.1f Years", mTime);
+                ImGui::Text("FPS: %.1f (%.2f ms)", io.Framerate, 1000.0f / io.Framerate);
+                ImGui::Text("Particle Count: %d", mpParticles->getParticleCount());
+                ImGui::SeparatorText("Controls");
+                ImGui::Checkbox("Pause", &mPaused);
+                ImGui::SameLine();
+                ImGui::Checkbox("Wireframe", &mWireframe);
+                ImGui::SliderFloat("Point Size", &mPointSize, 1.0f, 15.0f, "%.1f");
+                ImGui::SliderFloat("Light Gain", &mGain, 0.0f, 0.3f, "%.3f");
+                ImGui::SliderFloat("Time Speed", &mTimeSpeed, 1.0f, 2000.0f, "%.0f");
+                ImGui::SliderInt("Particle Count", &mParticleKiloCount, 1, 48, "%d k");
+                ImGui::SliderInt("Step Count", &mStepCount, 1, 512, "%d");
+
+                if (ImGui::Button("Reset particles"))
+                {
+                    mpParticles->setupParticles(mParticleKiloCount * 1024);
+                }
+
+                ImGui::SeparatorText("Camera");
+                ImGui::SliderFloat("Orbit Speed", &mOrbitSpeed, 0.0f, 1.0f, "%.3f");
+                ImGui::Checkbox("Auto Orbit", &mAutoOrbit);
             }
 
-            ImGui::SeparatorText("Camera");
-            ImGui::SliderFloat("Orbit Speed", &mOrbitSpeed, 0.0f, 1.0f, "%.3f");
-            ImGui::Checkbox("Auto Orbit", &mAutoOrbit);
+            ImGui::End();
         }
-
-        ImGui::End();
     }
 
     void appKeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods) override
@@ -191,16 +194,11 @@ public:
         // Invoke the base application's keyboard commands
         App::baseKeyCallback(window, key, scancode, action, mods, mpDevice, mpSwapchain, getPipelines());
 
-        // Here we can add app-specific keyboard commands
-        if (key == GLFW_KEY_O && action == GLFW_PRESS)
+        if (key == GLFW_KEY_TAB && action == GLFW_PRESS)
         {
-            //
+            mShowGui = !mShowGui;
         }
 
-        if (key == GLFW_KEY_P && action == GLFW_PRESS)
-        {
-            //
-        }
     }
 
     void appCursorPosCallback(GLFWwindow *pWindow, double xPos, double yPos) override
@@ -236,6 +234,7 @@ private:
     bool mPaused = true;
     bool mWireframe = true;
     bool mAutoOrbit = false;
+    bool mShowGui = true;
     float mOrbitSpeed = 0.3;
     float mTime = 0.0f;
     float mDelta = 0.0f;
